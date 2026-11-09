@@ -1,0 +1,27 @@
+# Secretos: nunca a GitHub
+.env
+*.key
+*.pem
+*.crt
+
+# Datos y copias de bases de datos
+*.sql
+*.sql.gz
+data/
+backups/
+
+# Logs
+*.log
+logs/
+
+# Dependencias que se descargan solas
+node_modules/
+vendor/
+__pycache__/
+.venv/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
