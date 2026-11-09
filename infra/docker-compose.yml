@@ -2,16 +2,34 @@ services:
 
   mariadb:
     image: mariadb:11
+    container_name: qualityhub-db
+    restart: unless-stopped
     environment:
+      MYSQL_DATABASE: qualityhub
+      MYSQL_USER: qhuser
+      MYSQL_PASSWORD: QualityHub26!
       MYSQL_ROOT_PASSWORD: root123
-      MYSQL_DATABASE: wordpress
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db/qualityhub.sql:/docker-entrypoint-initdb.d/qualityhub.sql
 
   wordpress:
     image: wordpress:latest
+    container_name: qualityhub-wp
+    restart: unless-stopped
+    depends_on:
+      - mariadb
     ports:
       - "8080:80"
     environment:
-      WORDPRESS_DB_HOST: mariadb
-      WORDPRESS_DB_USER: root
-      WORDPRESS_DB_PASSWORD: root123
-      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_HOST: mariadb:3306
+      WORDPRESS_DB_NAME: qualityhub
+      WORDPRESS_DB_USER: qhuser
+      WORDPRESS_DB_PASSWORD: QualityHub26!
+    volumes:
+      - ../calidad/qualityhub:/var/www/html
+
+volumes:
+  mariadb_data:
