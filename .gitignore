@@ -14,9 +14,9 @@ backups/
 *.log
 logs/
 
-# Dependencias que se descargan solas
-node_modules/
-vendor/
+# Dependencias que se descargan solas (solo en la app financiera)
+financiera/**/node_modules/
+financiera/**/vendor/
 __pycache__/
 .venv/
 
@@ -25,3 +25,7 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Excepciones: archivos necesarios que las reglas de arriba bloquearían
+!infra/calidad/db-init/*.sql
+!calidad/wp-includes/certificates/ca-bundle.crt
