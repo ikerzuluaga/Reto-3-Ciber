@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Hola, {{ session.user.name or session.user.username }}</h1>
+<div class="box">
+  <p>Tus permisos en esta aplicación:</p>
+  <ul>
+  {% for role in all_roles %}
+    <li>{{ role }}: {{ "sí" if role in session.user.roles else "no" }}</li>
+  {% endfor %}
+  </ul>
+  {% if not session.user.roles %}
+  <p>Tu identidad es válida, pero no tienes ningún permiso asignado en esta aplicación.</p>
+  {% endif %}
+</div>
+{% endblock %}

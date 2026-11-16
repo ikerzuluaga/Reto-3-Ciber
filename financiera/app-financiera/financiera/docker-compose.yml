@@ -1,0 +1,16 @@
+# App financiera. Se levanta con:  docker compose up -d --build
+services:
+  financiera:
+    build: .
+    container_name: financiera
+    env_file: .env            # .env NO se sube a GitHub (está en .gitignore)
+    ports:
+      - "8082:8000"           # 8080, 8081 y 8085 ya están ocupados en la VM1
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

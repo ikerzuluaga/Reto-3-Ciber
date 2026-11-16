@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Tarjetas</h1>
+{% if 'cards:write' in session.user.roles %}
+<form class="box" method="post" action="{{ url_for('cards_create') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <strong>Nueva tarjeta virtual</strong><br><br>
+  <label>Tipo
+    <select name="usage_type">
+      <option value="SINGLE_USE">Un solo uso</option>
+      <option value="PERMANENT">Varios usos</option>
+    </select></label>
+  <label>Límite (€) <input name="limit" type="number" min="0.01" max="5000" step="0.01" required></label>
+  <label>Caduca en (días) <input name="expires_in_days" type="number" min="1" max="1095" value="30" required></label>
+  <label>MCC permitido <input name="allowed_mcc" pattern="\d{4}" size="4" placeholder="opcional"></label>
+  <button>Crear</button>
+</form>
+{% endif %}
+<table>
+  <tr><th>Tarjeta</th><th>Tipo</th><th>Estado</th><th>Límite</th><th>Disponible</th><th>Caduca</th><th></th></tr>
+  {% for c in cards %}
+  <tr>
+    <td>{{ c.masked_pan }}</td><td>{{ c.type }}{% if c.is_single_use %} (un uso){% endif %}</td>
+    <td>{{ c.status }}</td><td>{{ c.credit_limit }}</td><td>{{ c.available_limit }}</td>
+    <td>{{ c.expires_at[:10] }}</td>
+    <td>
+      {% if 'cards:write' in session.user.roles and c.type|upper != 'PRIMARY' and c.status|upper == 'ACTIVE' %}
+      <form class="inline" method="post" action="{{ url_for('cards_revoke', card_id=c.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button>Revocar</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="7">No hay tarjetas.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

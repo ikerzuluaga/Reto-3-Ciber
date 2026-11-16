@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villacorrupta · Gestión financiera</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;color:#1c2330;background:#f5f6f8}
+  header{background:#1c2330;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+  header a{color:#fff;text-decoration:none}
+  header .spacer{flex:1}
+  main{max-width:1100px;margin:1.5rem auto;padding:0 1.5rem}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  th,td{padding:.5rem .7rem;border-bottom:1px solid #e3e6ea;text-align:left;font-size:.92rem}
+  form.inline{display:inline}
+  button{padding:.35rem .8rem;border:1px solid #1c2330;background:#fff;border-radius:4px;cursor:pointer}
+  header button{border-color:#fff;background:transparent;color:#fff}
+  .flash{background:#e6f4ea;border:1px solid #9bd0a8;padding:.6rem 1rem;margin-bottom:1rem}
+  .box{background:#fff;padding:1rem;margin-bottom:1.5rem;border:1px solid #e3e6ea}
+  label{margin-right:1rem;font-size:.92rem}
+  input,select{padding:.3rem}
+</style>
+</head>
+<body>
+<header>
+  <strong>Villacorrupta · Finanzas</strong>
+  {% if session.user %}
+    {% set r = session.user.roles %}
+    <a href="{{ url_for('index') }}">Inicio</a>
+    {% if 'cards:read' in r %}<a href="{{ url_for('cards') }}">Tarjetas</a>{% endif %}
+    {% if 'transactions:read' in r %}<a href="{{ url_for('transactions') }}">Movimientos</a>{% endif %}
+    {% if 'alerts:read' in r %}<a href="{{ url_for('alerts') }}">Alertas</a>{% endif %}
+    <span class="spacer"></span>
+    <span>{{ session.user.username }}</span>
+    <form class="inline" method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button>Salir</button>
+    </form>
+  {% endif %}
+</header>
+<main>
+  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
