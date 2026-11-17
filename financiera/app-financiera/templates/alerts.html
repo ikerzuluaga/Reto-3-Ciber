@@ -2,86 +2,81 @@
 
 {% block content %}
 
-<h2 class="mb-4">Alertas de Seguridad</h2>
+<h2 class="mb-4">Alertas</h2>
 
-<div class="card mb-3 border-danger">
-
-    <div class="card-header bg-danger text-white">
-
-        CRITICAL
-
-    </div>
+<div class="card">
 
     <div class="card-body">
 
-        <h5>
-            Transacción sospechosa detectada
-        </h5>
+        <table class="table table-hover">
 
-        <p>
-            Se ha detectado una operación de alto riesgo.
-        </p>
+            <thead class="table-dark">
 
-        <p>
-            Acción recomendada:
-            revisar las últimas transacciones.
-        </p>
+                <tr>
+                    <th>Severidad</th>
+                    <th>Título</th>
+                    <th>Estado</th>
+                    <th>Detalle</th>
+                </tr>
 
-        <button class="btn btn-danger">
+            </thead>
 
-            Confirmar alerta
+            <tbody>
 
-        </button>
+                {% for alert in alerts %}
 
-    </div>
+                <tr>
 
-</div>
+                    <td>
 
-<div class="card mb-3 border-warning">
+                        {% if alert.severity == "CRITICAL" %}
 
-    <div class="card-header bg-warning">
+                        <span class="badge bg-danger">
+                            {{ alert.severity }}
+                        </span>
 
-        MEDIUM
+                        {% elif alert.severity == "MEDIUM" %}
 
-    </div>
+                        <span class="badge bg-warning text-dark">
+                            {{ alert.severity }}
+                        </span>
 
-    <div class="card-body">
+                        {% else %}
 
-        <h5>
-            Intento de desbloqueo solicitado
-        </h5>
+                        <span class="badge bg-info">
+                            {{ alert.severity }}
+                        </span>
 
-        <p>
-            Un usuario ha solicitado desbloquear una tarjeta.
-        </p>
+                        {% endif %}
 
-        <button class="btn btn-warning">
+                    </td>
 
-            Revisar solicitud
+                    <td>
+                        {{ alert.title }}
+                    </td>
 
-        </button>
+                    <td>
+                        {{ alert.status }}
+                    </td>
 
-    </div>
+                    <td>
 
-</div>
+                        <a href="/alerts/{{ alert.id }}"
+                           class="btn btn-sm btn-primary">
 
-<div class="card border-info">
+                            Ver
 
-    <div class="card-header bg-info text-white">
+                        </a>
 
-        INFO
+                    </td>
 
-    </div>
+                </tr>
 
-    <div class="card-body">
+                {% endfor %}
 
-        <h5>
-            Tarjeta virtual creada
-        </h5>
+            </tbody>
 
-        <p>
-            Se ha emitido correctamente una nueva tarjeta virtual.
-        </p>
+        </table>
 
     </div>
 

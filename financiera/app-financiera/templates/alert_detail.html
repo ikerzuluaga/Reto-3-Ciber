@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Detalle de Alerta</h2>
+
+<div class="card">
+
+    <div class="card-body">
+
+        <table class="table">
+
+            <tr>
+                <th>ID</th>
+                <td>{{ alert.id }}</td>
+            </tr>
+
+            <tr>
+                <th>Título</th>
+                <td>{{ alert.title }}</td>
+            </tr>
+
+            <tr>
+                <th>Severidad</th>
+                <td>{{ alert.severity }}</td>
+            </tr>
+
+            <tr>
+                <th>Estado</th>
+                <td>{{ alert.status }}</td>
+            </tr>
+
+            <tr>
+                <th>Descripción</th>
+                <td>{{ alert.description }}</td>
+            </tr>
+
+            <tr>
+                <th>Acción recomendada</th>
+                <td>{{ alert.recommended_action }}</td>
+            </tr>
+
+        </table>
+
+        <a href="/alerts"
+           class="btn btn-secondary">
+
+            Volver
+
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

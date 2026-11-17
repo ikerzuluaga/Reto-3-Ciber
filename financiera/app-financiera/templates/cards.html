@@ -6,65 +6,90 @@
 
     <h2>Tarjetas</h2>
 
-    <button class="btn btn-primary">
+    <a href="/cards/new" class="btn btn-primary">
         + Nueva Tarjeta
-    </button>
+    </a>
 
 </div>
 
-<table class="table table-hover">
+<div class="card">
 
-    <thead class="table-dark">
+    <div class="card-body">
 
-        <tr>
-            <th>PAN</th>
-            <th>Estado</th>
-            <th>Límite</th>
-            <th>Disponible</th>
-            <th>Tipo</th>
-            <th>Acciones</th>
-        </tr>
+        <table class="table table-hover">
 
-    </thead>
+            <thead class="table-dark">
 
-    <tbody>
+                <tr>
+                    <th>PAN</th>
+                    <th>Estado</th>
+                    <th>Límite</th>
+                    <th>Disponible</th>
+                    <th>Tipo</th>
+                    <th>Acciones</th>
+                </tr>
 
-        <tr>
-            <td>**** 1234</td>
-            <td>
-                <span class="badge bg-success">
-                    ACTIVE
-                </span>
-            </td>
-            <td>5000 €</td>
-            <td>4200 €</td>
-            <td>PERMANENT</td>
-            <td>
-                <button class="btn btn-sm btn-info">
-                    Ver
-                </button>
-            </td>
-        </tr>
+            </thead>
 
-        <tr>
-            <td>**** 5678</td>
-            <td>
-                <span class="badge bg-warning">
-                    BLOCKED
-                </span>
-            </td>
-            <td>2000 €</td>
-            <td>2000 €</td>
-            <td>SINGLE_USE</td>
-            <td>
-                <button class="btn btn-sm btn-info">
-                    Ver
-                </button>
-            </td>
-        </tr>
+            <tbody>
 
-    </tbody>
+                {% for card in cards %}
 
-</table>
+                <tr>
+
+                    <td>{{ card.masked_pan }}</td>
+
+                    <td>
+
+                        {% if card.status == "ACTIVE" %}
+
+                        <span class="badge bg-success">
+                            {{ card.status }}
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge bg-danger">
+                            {{ card.status }}
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+                        {{ card.credit_limit }} €
+                    </td>
+
+                    <td>
+                        {{ card.available_limit }} €
+                    </td>
+
+                    <td>
+                        {{ card.type }}
+                    </td>
+
+                   <td>
+
+                        <a href="/cards/{{ card.id }}"
+                            class="btn btn-sm btn-primary">
+
+                                Ver
+
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
 
 {% endblock %}

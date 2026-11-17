@@ -31,64 +31,79 @@
                     <th>Estado</th>
                     <th>Risk Score</th>
                     <th>Nivel Riesgo</th>
+                    <th>Detalle</th>
                 </tr>
 
             </thead>
 
-            <tbody>
+<tbody>
 
-                <tr>
-                    <td>2026-11-16</td>
-                    <td>Amazon</td>
-                    <td>89.99 €</td>
-                    <td>
-                        <span class="badge bg-success">
-                            APPROVED
-                        </span>
-                    </td>
-                    <td>12</td>
-                    <td>
-                        <span class="badge bg-success">
-                            LOW
-                        </span>
-                    </td>
-                </tr>
+{% for transaction in transactions %}
 
-                <tr>
-                    <td>2026-11-16</td>
-                    <td>Steam</td>
-                    <td>25.00 €</td>
-                    <td>
-                        <span class="badge bg-success">
-                            APPROVED
-                        </span>
-                    </td>
-                    <td>18</td>
-                    <td>
-                        <span class="badge bg-success">
-                            LOW
-                        </span>
-                    </td>
-                </tr>
+<tr>
 
-                <tr>
-                    <td>2026-11-15</td>
-                    <td>CryptoX</td>
-                    <td>900.00 €</td>
-                    <td>
-                        <span class="badge bg-warning">
-                            REVIEW
-                        </span>
-                    </td>
-                    <td>87</td>
-                    <td>
-                        <span class="badge bg-danger">
-                            HIGH
-                        </span>
-                    </td>
-                </tr>
+    <td>{{ transaction.date }}</td>
 
-            </tbody>
+    <td>{{ transaction.merchant }}</td>
+
+    <td>{{ transaction.amount }} €</td>
+
+    <td>
+
+        {% if transaction.status == "APPROVED" %}
+
+        <span class="badge bg-success">
+            {{ transaction.status }}
+        </span>
+
+        {% else %}
+
+        <span class="badge bg-warning text-dark">
+            {{ transaction.status }}
+        </span>
+
+        {% endif %}
+
+    </td>
+
+    <td>
+        {{ transaction.risk_score }}
+    </td>
+
+    <td>
+
+        {% if transaction.risk_level == "LOW" %}
+
+        <span class="badge bg-success">
+            {{ transaction.risk_level }}
+        </span>
+
+        {% else %}
+
+        <span class="badge bg-danger">
+            {{ transaction.risk_level }}
+        </span>
+
+        {% endif %}
+
+    </td>
+
+    <td>
+
+        <a href="/transactions/{{ transaction.id }}"
+           class="btn btn-sm btn-primary">
+
+            Ver
+
+        </a>
+
+    </td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
 
         </table>
 
