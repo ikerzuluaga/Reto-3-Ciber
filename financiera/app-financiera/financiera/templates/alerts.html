@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Alertas</h1>
+<table>
+  <tr><th>Fecha</th><th>Severidad</th><th>Título</th><th>Descripción</th><th>Estado</th><th></th></tr>
+  {% for a in alerts %}
+  <tr>
+    <td>{{ a.created_at[:16]|replace('T',' ') }}</td><td>{{ a.severity }}</td>
+    <td>{{ a.title }}</td><td>{{ a.description }}</td><td>{{ a.status }}</td>
+    <td>
+      {% if 'alerts:write' in session.user.roles and not a.resolved_at %}
+      <form class="inline" method="post" action="{{ url_for('alerts_ack', alert_id=a.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button>Confirmar</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="6">No hay alertas.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

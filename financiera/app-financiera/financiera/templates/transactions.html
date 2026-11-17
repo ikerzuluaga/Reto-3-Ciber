@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Movimientos</h1>
+<form class="box" method="get">
+  <label>Estado <input name="status" value="{{ status }}" maxlength="30"></label>
+  <label>Riesgo <input name="risk_level" value="{{ risk }}" maxlength="30"></label>
+  <button>Filtrar</button>
+</form>
+<table>
+  <tr><th>Fecha</th><th>Comercio</th><th>País</th><th>MCC</th><th>Importe</th><th>Estado</th><th>Riesgo</th></tr>
+  {% for t in txs %}
+  <tr>
+    <td>{{ t.created_at[:16]|replace('T',' ') }}</td><td>{{ t.merchant_name }}</td>
+    <td>{{ t.merchant_country }}</td><td>{{ t.mcc }}</td>
+    <td>{{ t.amount }} {{ t.currency }}</td><td>{{ t.status }}</td>
+    <td>{{ t.risk_level }} ({{ t.risk_score }})</td>
+  </tr>
+  {% else %}<tr><td colspan="7">No hay movimientos.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
