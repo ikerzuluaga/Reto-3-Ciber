@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2 class="mb-4">Alertas de Seguridad</h2>
+
+<div class="card mb-3 border-danger">
+
+    <div class="card-header bg-danger text-white">
+
+        CRITICAL
+
+    </div>
+
+    <div class="card-body">
+
+        <h5>
+            Transacción sospechosa detectada
+        </h5>
+
+        <p>
+            Se ha detectado una operación de alto riesgo.
+        </p>
+
+        <p>
+            Acción recomendada:
+            revisar las últimas transacciones.
+        </p>
+
+        <button class="btn btn-danger">
+
+            Confirmar alerta
+
+        </button>
+
+    </div>
+
+</div>
+
+<div class="card mb-3 border-warning">
+
+    <div class="card-header bg-warning">
+
+        MEDIUM
+
+    </div>
+
+    <div class="card-body">
+
+        <h5>
+            Intento de desbloqueo solicitado
+        </h5>
+
+        <p>
+            Un usuario ha solicitado desbloquear una tarjeta.
+        </p>
+
+        <button class="btn btn-warning">
+
+            Revisar solicitud
+
+        </button>
+
+    </div>
+
+</div>
+
+<div class="card border-info">
+
+    <div class="card-header bg-info text-white">
+
+        INFO
+
+    </div>
+
+    <div class="card-body">
+
+        <h5>
+            Tarjeta virtual creada
+        </h5>
+
+        <p>
+            Se ha emitido correctamente una nueva tarjeta virtual.
+        </p>
+
+    </div>
+
+</div>
+
+{% endblock %}
