@@ -5,7 +5,7 @@ services:
     container_name: financiera
     env_file: .env            # .env NO se sube a GitHub (está en .gitignore)
     ports:
-      - "8082:8000"           # 8080, 8081 y 8085 ya están ocupados en la VM1
+      - "8082:8000"           # En la VM2: 8080 es QualityHub
     read_only: true
     tmpfs:
       - /tmp

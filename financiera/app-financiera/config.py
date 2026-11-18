@@ -1,1 +1,0 @@
-MKD_BASE_URL=""
