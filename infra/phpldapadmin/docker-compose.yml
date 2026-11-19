@@ -1,0 +1,15 @@
+name: phpldapadmin
+
+services:
+  phpldapadmin:
+    image: osixia/phpldapadmin:0.9.0
+    container_name: phpldapadmin
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: 10.11.0.79
+      PHPLDAPADMIN_HTTPS: "false"
+    ports:
+      - "127.0.0.1:8085:80"
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
