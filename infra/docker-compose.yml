@@ -9,8 +9,6 @@ services:
       MYSQL_USER: qhuser
       MYSQL_PASSWORD: QualityHub26!
       MYSQL_ROOT_PASSWORD: root123
-    ports:
-      - "3306:3306"
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./calidad/db-init/qualityhub.sql:/docker-entrypoint-initdb.d/qualityhub.sql
