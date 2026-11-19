@@ -28,4 +28,11 @@ Thumbs.db
 
 # Excepciones: archivos necesarios que las reglas de arriba bloquearían
 !infra/calidad/db-init/*.sql
-!calidad/wp-includes/certificates/ca-bundle.crt
+!calidad/qualityhub/wp-includes/certificates/ca-bundle.crt
+# Wordfence: datos que genera en el servidor (no se suben)
+calidad/qualityhub/wp-content/wflogs/
+calidad/qualityhub/wordfence-waf.php
+calidad/qualityhub/.user.ini
+# Wordfence: claves públicas y certificados de CA que necesita el plugin (no son secretos)
+!calidad/qualityhub/wp-content/plugins/wordfence/**/*.key
+!calidad/qualityhub/wp-content/plugins/wordfence/**/*.pem
