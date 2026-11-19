@@ -26,7 +26,7 @@ define( 'DB_NAME', 'qualityhub' );
 define( 'DB_USER', 'qhuser' );
 
 /** Database password */
-define( 'DB_PASSWORD', 'QualityHub26!' );
+define( 'DB_PASSWORD', getenv('WORDPRESS_DB_PASSWORD') );
 
 /** Database hostname */
 define( 'DB_HOST', 'mariadb' );

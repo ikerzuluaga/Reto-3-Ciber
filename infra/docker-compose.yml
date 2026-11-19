@@ -1,33 +1,47 @@
+name: infra
+
 services:
 
   mariadb:
-    image: mariadb:11
+    image: mariadb:11.8.9
     container_name: qualityhub-db
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: qualityhub
       MYSQL_USER: qhuser
-      MYSQL_PASSWORD: QualityHub26!
-      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env}
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./calidad/db-init/qualityhub.sql:/docker-entrypoint-initdb.d/qualityhub.sql
-      
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+
   wordpress:
-    image: wordpress:latest
+    image: wordpress:php8.3-apache
     container_name: qualityhub-wp
     restart: unless-stopped
     depends_on:
-      - mariadb
+      mariadb:
+        condition: service_healthy
     ports:
       - "8080:80"
     environment:
       WORDPRESS_DB_HOST: mariadb:3306
       WORDPRESS_DB_NAME: qualityhub
       WORDPRESS_DB_USER: qhuser
-      WORDPRESS_DB_PASSWORD: QualityHub26!
+      WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env}
     volumes:
       - ../calidad/qualityhub:/var/www/html
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
 
 volumes:
   mariadb_data:
