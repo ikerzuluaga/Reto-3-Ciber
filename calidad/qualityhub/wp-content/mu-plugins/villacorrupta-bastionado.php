@@ -11,3 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Ocultar la versión de WordPress (etiqueta meta generator y feeds)
 remove_action( 'wp_head', 'wp_generator' );
 add_filter( 'the_generator', '__return_empty_string' );
+
+// Mensaje de error genérico en el login: no revela si el usuario existe
+add_filter( 'login_errors', function () {
+    return 'Usuario o contraseña incorrectos.';
+} );
