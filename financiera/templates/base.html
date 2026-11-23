@@ -3,43 +3,132 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Villacorrupta · Gestión financiera</title>
+<title>{% block title %}Finanzas{% endblock %} · Villacorrupta</title>
 <style>
-  body{font-family:system-ui,sans-serif;margin:0;color:#1c2330;background:#f5f6f8}
-  header{background:#1c2330;color:#fff;padding:.8rem 1.5rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
-  header a{color:#fff;text-decoration:none}
-  header .spacer{flex:1}
-  main{max-width:1100px;margin:1.5rem auto;padding:0 1.5rem}
-  table{width:100%;border-collapse:collapse;background:#fff}
-  th,td{padding:.5rem .7rem;border-bottom:1px solid #e3e6ea;text-align:left;font-size:.92rem}
-  form.inline{display:inline}
-  button{padding:.35rem .8rem;border:1px solid #1c2330;background:#fff;border-radius:4px;cursor:pointer}
-  header button{border-color:#fff;background:transparent;color:#fff}
-  .flash{background:#e6f4ea;border:1px solid #9bd0a8;padding:.6rem 1rem;margin-bottom:1rem}
-  .box{background:#fff;padding:1rem;margin-bottom:1.5rem;border:1px solid #e3e6ea}
-  label{margin-right:1rem;font-size:.92rem}
-  input,select{padding:.3rem}
+  :root{
+    --papel:#F2F5F3; --blanco:#FFFFFF; --tinta:#16302A; --tinta-2:#4E6159;
+    --linea:#D5DED9; --verde:#1F6F5C; --verde-osc:#14503F;
+    --rojo:#A8261D; --ambar:#94600A; --ok:#2C6E3F;
+    --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,"Iowan Old Style",Georgia,serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--papel);color:var(--tinta);font:16px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+  a{color:var(--verde)}
+  :focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+
+  /* Cabecera */
+  .barra{background:var(--tinta);color:#fff}
+  .barra-in{max-width:1120px;margin:0 auto;padding:0 1.5rem;display:flex;align-items:center;gap:2rem;min-height:60px;flex-wrap:wrap}
+  .marca{font-family:var(--serif);font-size:1.2rem;color:#fff;text-decoration:none;white-space:nowrap}
+  .marca span{color:#9FC7B9}
+  .nav{display:flex;gap:.25rem;flex:1;flex-wrap:wrap}
+  .nav a{color:#D7E5DF;text-decoration:none;padding:.45rem .8rem;border-radius:3px;font-size:.95rem;display:inline-flex;align-items:center;gap:.45rem}
+  .nav .ico{width:18px;height:18px;opacity:.85}
+  .ico{width:24px;height:24px;flex:none}
+  .nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav a[aria-current="page"]{color:#fff;box-shadow:inset 0 -3px 0 #9FC7B9;border-radius:0}
+  .sesion{display:flex;align-items:center;gap:.8rem;font-size:.9rem;color:#D7E5DF}
+  .sesion button{font:inherit;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:3px;padding:.3rem .8rem;cursor:pointer}
+  .sesion button:hover{border-color:#fff}
+
+  main{max-width:1120px;margin:0 auto;padding:2rem 1.5rem 4rem}
+  h1{font-family:var(--serif);font-weight:normal;font-size:2rem;line-height:1.2;margin:0 0 1.5rem}
+  h2{font-family:var(--serif);font-weight:normal;font-size:1.35rem;margin:2.5rem 0 .8rem}
+  .ayuda{color:var(--tinta-2);margin:-1rem 0 1.5rem;max-width:65ch}
+
+  /* Avisos */
+  .aviso{border-left:4px solid var(--ok);background:#E6F0E9;padding:.7rem 1rem;margin-bottom:1.5rem}
+  .aviso-error{border-left-color:var(--rojo);background:#F8E7E5}
+  .sesion em{font-style:normal;color:#9FC7B9}
+  .na{color:var(--tinta-2);font-style:italic}
+  .cabecera{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+  .cabecera h1{margin:0}
+  .refresco{display:flex;align-items:center;gap:.8rem;color:var(--tinta-2);font-size:.88rem}
+  .refresco a{white-space:nowrap}
+  .ficha{background:var(--blanco);border:1px solid var(--linea);padding:1.2rem 1.4rem;max-width:640px;margin-bottom:1.5rem}
+  .ficha dl{display:grid;grid-template-columns:max-content 1fr;gap:.5rem 1.4rem;margin:0}
+  .ficha dt{color:var(--tinta-2)}
+  .ficha dd{margin:0}
+  .botones{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+  .btn-rojo{background:var(--rojo);color:#fff;border:1px solid var(--rojo);border-radius:3px;padding:.5rem 1.1rem}
+  .btn-rojo:hover{filter:brightness(.92)}
+  textarea{font:inherit;color:var(--tinta);padding:.5rem .6rem;border:1px solid #B9C6C0;border-radius:3px;width:100%;min-height:5rem;resize:vertical}
+
+  /* Tablas */
+  .tabla{overflow-x:auto;background:var(--blanco);border:1px solid var(--linea)}
+  table{width:100%;border-collapse:collapse;font-size:.93rem}
+  th{text-align:left;font-weight:600;color:var(--tinta-2);padding:.65rem .9rem;border-bottom:2px solid var(--linea);white-space:nowrap}
+  td{padding:.6rem .9rem;border-bottom:1px solid var(--linea);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .num{text-align:right;white-space:nowrap}
+  .fecha{white-space:nowrap}
+  .vacio{color:var(--tinta-2);text-align:center;padding:2rem}
+  .pan{font-family:var(--serif);letter-spacing:.06em}
+
+  /* Estados y riesgo: color + texto, nunca solo color */
+  .estado{display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap}
+  .estado::before{content:"";width:.55rem;height:.55rem;border-radius:50%;background:var(--tinta-2)}
+  .estado.verde::before{background:var(--ok)}
+  .estado.ambar::before{background:var(--ambar)}
+  .estado.rojo::before{background:var(--rojo)}
+  .estado.rojo{color:var(--rojo);font-weight:600}
+
+  /* Formularios */
+  .panel{background:var(--blanco);border:1px solid var(--linea);padding:1.2rem 1.4rem;margin-bottom:1.8rem}
+  .panel h2{margin:0 0 1rem;font-size:1.15rem}
+  .campos{display:flex;flex-wrap:wrap;gap:1rem 1.4rem;align-items:flex-end}
+  label{display:flex;flex-direction:column;gap:.3rem;font-size:.88rem;color:var(--tinta-2)}
+  input,select{height:2.5rem;font:inherit;color:var(--tinta);padding:.45rem .6rem;border:1px solid #B9C6C0;border-radius:3px;background:#fff;min-width:9rem}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--verde);color:#fff;border:1px solid var(--verde);border-radius:3px;padding:.5rem 1.1rem}
+  .btn:hover{background:var(--verde-osc)}
+  .btn-sec{background:#fff;color:var(--tinta);border:1px solid #B9C6C0;border-radius:3px;padding:.35rem .8rem;font-size:.88rem}
+  .btn-sec:hover{border-color:var(--tinta)}
+  .btn-peligro{background:#fff;color:var(--rojo);border:1px solid #E1B4B0;border-radius:3px;padding:.35rem .8rem;font-size:.88rem}
+  .btn-peligro:hover{border-color:var(--rojo)}
+  form.inline{display:inline;margin:0}
+
+  @media (max-width:640px){
+    h1{font-size:1.6rem}
+    .barra-in{padding:.7rem 1rem;gap:1rem}
+    .marca{flex:1}
+    .sesion{font-size:.8rem;gap:.5rem}
+    main{padding:1.5rem 1rem 6rem}
+    /* En móvil la navegación pasa a una barra fija abajo, como en las apps de banca */
+    .nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--tinta);display:flex;justify-content:space-around;gap:0;padding:.35rem 0 calc(.35rem + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12)}
+    .nav a{flex-direction:column;gap:.15rem;font-size:.72rem;padding:.3rem .5rem;border-radius:0}
+    .nav .ico{width:22px;height:22px}
+    .nav a[aria-current="page"]{box-shadow:none;color:#fff}
+    .nav a[aria-current="page"] .ico{color:#9FC7B9;opacity:1}
+  }
 </style>
 </head>
 <body>
-<header>
-  <strong>Villacorrupta · Finanzas</strong>
-  {% if session.user %}
-    {% set r = session.user.roles %}
-    <a href="{{ url_for('index') }}">Inicio</a>
-    {% if 'cards:read' in r %}<a href="{{ url_for('cards') }}">Tarjetas</a>{% endif %}
-    {% if 'transactions:read' in r %}<a href="{{ url_for('transactions') }}">Movimientos</a>{% endif %}
-    {% if 'alerts:read' in r %}<a href="{{ url_for('alerts') }}">Alertas</a>{% endif %}
-    <span class="spacer"></span>
-    <span>{{ session.user.username }}</span>
-    <form class="inline" method="post" action="{{ url_for('logout') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button>Salir</button>
-    </form>
-  {% endif %}
+<header class="barra">
+  <div class="barra-in">
+    <a class="marca" href="{{ url_for('index') }}">Villacorrupta <span>Finanzas</span></a>
+    {% if session.user %}
+      {% set r = session.user.roles %}
+      {% from "_macros.html" import icono %}
+      <nav class="nav" aria-label="Secciones">
+        <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>{{ icono('inicio') }}<span>Inicio</span></a>
+        {% if 'cards:read' in r %}<a href="{{ url_for('cards') }}" {% if request.endpoint == 'cards' %}aria-current="page"{% endif %}>{{ icono('tarjetas') }}<span>Tarjetas</span></a>{% endif %}
+        {% if 'transactions:read' in r %}<a href="{{ url_for('transactions') }}" {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>{{ icono('movimientos') }}<span>Movimientos</span></a>{% endif %}
+        {% if 'alerts:read' in r %}<a href="{{ url_for('alerts') }}" {% if request.endpoint == 'alerts' %}aria-current="page"{% endif %}>{{ icono('alertas') }}<span>Alertas</span></a>{% endif %}
+      </nav>
+      <div class="sesion">
+        <span>{{ session.user.name or session.user.username }}{% if session.user.perfil %} · <em>{{ {'gestion':'Gestión','consulta':'Consulta'}[session.user.perfil] }}</em>{% endif %}</span>
+        <form class="inline" method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button>Cerrar sesión</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
 </header>
 <main>
-  {% for m in get_flashed_messages() %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% for cat, m in get_flashed_messages(with_categories=true) %}<div class="aviso {{ 'aviso-error' if cat == 'error' else '' }}" role="status">{{ m }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 </body>

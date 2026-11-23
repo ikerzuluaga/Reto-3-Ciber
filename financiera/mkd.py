@@ -93,6 +93,10 @@ def list_cards():
     return _request("GET", "/api/v1/cards")
 
 
+def get_card(card_id):
+    return _request("GET", f"/api/v1/cards/{card_id}")
+
+
 def create_virtual_card(usage_type, limit, expires_in_days=30,
                         allowed_mcc=None, merchant_restriction=None):
     body = {"usage_type": usage_type, "limit": limit, "expires_in_days": expires_in_days}
@@ -107,6 +111,11 @@ def revoke_card(card_id):
     return _request("POST", f"/api/v1/cards/{card_id}/revoke")
 
 
+def request_unblock(card_id, reason):
+    """Crea en MKD una alerta que solicita revisar y desbloquear una tarjeta bloqueada."""
+    return _request("POST", f"/api/v1/cards/{card_id}/unblock-requests", body={"reason": reason})
+
+
 # --- Transacciones -----------------------------------------------------------
 def list_transactions(status=None, risk_level=None, limit=100, offset=0):
     return _request("GET", "/api/v1/transactions", params={
@@ -119,6 +128,10 @@ def list_alerts(status=None, severity=None, limit=100, offset=0):
     return _request("GET", "/api/v1/alerts", params={
         "status": status, "severity": severity, "limit": limit, "offset": offset,
     })
+
+
+def get_alert(alert_id):
+    return _request("GET", f"/api/v1/alerts/{alert_id}")
 
 
 def acknowledge_alert(alert_id):

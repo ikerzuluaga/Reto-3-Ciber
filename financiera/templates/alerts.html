@@ -1,22 +1,27 @@
 {% extends "base.html" %}
+{% from "_macros.html" import estado, dato, cabecera with context %}
+{% block title %}Alertas{% endblock %}
 {% block content %}
-<h1>Alertas</h1>
-<table>
-  <tr><th>Fecha</th><th>Severidad</th><th>Título</th><th>Descripción</th><th>Estado</th><th></th></tr>
+{{ cabecera('Alertas', obtenido) }}
+{% set gestion = 'alerts:write' in session.user.roles %}
+<div class="tabla"><table>
+  <tr><th>Fecha</th><th>Severidad</th><th>Título</th><th>Descripción</th><th>Estado</th>{% if gestion %}<th></th>{% endif %}</tr>
   {% for a in alerts %}
   <tr>
-    <td>{{ a.created_at[:16]|replace('T',' ') }}</td><td>{{ a.severity }}</td>
-    <td>{{ a.title }}</td><td>{{ a.description }}</td><td>{{ a.status }}</td>
-    <td>
-      {% if 'alerts:write' in session.user.roles and not a.resolved_at %}
-      <form class="inline" method="post" action="{{ url_for('alerts_ack', alert_id=a.id) }}">
+    <td class="fecha">{{ a.created_at|fecha }}</td><td>{{ estado(a.severity) }}</td>
+    <td><strong>{{ dato(a.title) }}</strong></td><td>{{ dato(a.description) }}</td><td>{{ estado(a.status) }}</td>
+    {% if gestion %}
+    <td class="num">
+      {% if not a.resolved_at %}
+      <form class="inline" method="post" action="{{ url_for('op_alerta', alert_id=a.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button>Confirmar</button>
+        <button class="btn-sec">Confirmar</button>
       </form>
       {% endif %}
     </td>
+    {% endif %}
   </tr>
-  {% else %}<tr><td colspan="6">No hay alertas.</td></tr>
+  {% else %}<tr><td colspan="6" class="vacio">No hay alertas de seguridad.</td></tr>
   {% endfor %}
-</table>
+</table></div>
 {% endblock %}

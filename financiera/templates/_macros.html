@@ -1,0 +1,39 @@
+{# Estado o nivel con punto de color + texto (nunca solo color) #}
+{% macro estado(valor) -%}
+  {%- set v = (valor or '')|string|upper -%}
+  {%- if v in ('ACTIVE','APPROVED','COMPLETED','SETTLED','RESOLVED','ACKNOWLEDGED','LOW') -%}{% set c = 'verde' %}
+  {%- elif v in ('PENDING','OPEN','MEDIUM','NEW','HOLD','REVIEW') -%}{% set c = 'ambar' %}
+  {%- elif v in ('HIGH','CRITICAL','DECLINED','REJECTED','BLOCKED','REVOKED','FRAUD','FROZEN','SUSPENDED') -%}{% set c = 'rojo' %}
+  {%- else -%}{% set c = '' %}{%- endif -%}
+  {%- if valor -%}<span class="estado {{ c }}">{{ valor }}</span>{%- else -%}<span class="na">No disponible</span>{%- endif -%}
+{%- endmacro %}
+
+{# Texto o «No disponible» si el dato no viene en la respuesta #}
+{% macro dato(valor) -%}
+  {%- if valor is not none and valor|string|trim != '' -%}{{ valor }}{%- else -%}<span class="na">No disponible</span>{%- endif -%}
+{%- endmacro %}
+
+{# Título de página con hora de consulta y botón para actualizar #}
+{% macro cabecera(titulo, obtenido) -%}
+<div class="cabecera">
+  <h1>{{ titulo }}</h1>
+  <div class="refresco">Datos obtenidos a las {{ obtenido }}
+    <a class="btn-sec" href="{{ request.full_path if request.query_string else request.path }}">Actualizar</a></div>
+</div>
+{%- endmacro %}
+
+{% macro tipo_tarjeta(c) -%}
+  {%- if es_principal(c) -%}Principal{%- elif (c.type or '')|upper == 'VIRTUAL' -%}Virtual{%- else -%}{{ dato(c.type) }}{%- endif -%}
+  {%- if c.is_single_use %} · un uso{% endif -%}
+{%- endmacro %}
+
+{% macro icono(nombre) -%}
+<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+{%- if nombre == 'inicio' -%}<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>
+{%- elif nombre == 'tarjetas' -%}<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/><path d="M6 15h4"/>
+{%- elif nombre == 'movimientos' -%}<path d="M4 8h13"/><path d="M14 4l4 4-4 4"/><path d="M20 16H7"/><path d="M10 12l-4 4 4 4"/>
+{%- elif nombre == 'alertas' -%}<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>
+{%- elif nombre == 'candado' -%}<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

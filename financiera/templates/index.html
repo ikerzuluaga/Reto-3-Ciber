@@ -1,15 +1,85 @@
 {% extends "base.html" %}
+{% from "_macros.html" import estado, dato, icono %}
+{% block title %}Inicio{% endblock %}
 {% block content %}
-<h1>Hola, {{ session.user.name or session.user.username }}</h1>
-<div class="box">
-  <p>Tus permisos en esta aplicación:</p>
-  <ul>
-  {% for role in all_roles %}
-    <li>{{ role }}: {{ "sí" if role in session.user.roles else "no" }}</li>
-  {% endfor %}
-  </ul>
-  {% if not session.user.roles %}
-  <p>Tu identidad es válida, pero no tienes ningún permiso asignado en esta aplicación.</p>
+<style>
+  .saludo-fila{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 1.6rem}
+  .saludo{font-family:var(--serif);font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.2;margin:0}
+  .saldo{border-top:2px solid var(--tinta);padding:1.2rem 0 1.6rem;margin-bottom:1.6rem;border-bottom:1px solid var(--linea)}
+  .saldo .que{color:var(--tinta-2);margin:0}
+  .saldo .cifra{font-family:var(--serif);font-size:clamp(2.4rem,6vw,3.6rem);line-height:1.1;margin:.2rem 0 .3rem;letter-spacing:-.01em}
+  .saldo .cifra small{font-size:.45em;color:var(--tinta-2);letter-spacing:0}
+  .saldo .barra-uso{height:6px;background:var(--linea);border-radius:3px;max-width:420px;overflow:hidden;margin:.6rem 0 .4rem}
+  .saldo .barra-uso span{display:block;height:100%;background:var(--verde)}
+  .saldo .detalle{color:var(--tinta-2);font-size:.92rem;margin:0}
+  .accesos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.9rem;margin-bottom:2.2rem}
+  .acceso{display:flex;gap:.9rem;align-items:flex-start;background:var(--blanco);border:1px solid var(--linea);border-radius:6px;padding:1rem 1.1rem;color:inherit;text-decoration:none}
+  .acceso:hover{border-color:var(--verde)}
+  .acceso .ico{width:28px;height:28px;color:var(--verde);margin-top:.1rem}
+  .acceso strong{display:block;font-size:1.05rem}
+  .acceso .dato{color:var(--tinta-2);font-size:.92rem}
+  .acceso.atencion .ico,.acceso.atencion .dato{color:var(--rojo)}
+</style>
+
+<div class="saludo-fila">
+  <p class="saludo">Hola, {{ session.user.name or session.user.username }}</p>
+  <div class="refresco">Datos obtenidos a las {{ obtenido }} <a class="btn-sec" href="{{ url_for('index') }}">Actualizar</a></div>
+</div>
+
+{% set ta = resumen.get('tarjetas') %}
+{% set al = resumen.get('alertas') %}
+{% set mv = resumen.get('movimientos') %}
+
+{% if 'tarjetas' in resumen %}
+<section class="saldo" aria-label="Saldo">
+  <p class="que">Saldo disponible</p>
+  {% if ta and ta.principal %}
+    {% set lim = ta.principal.credit_limit|float(0) %}
+    {% set disp = ta.principal.available_limit|float(0) %}
+    <p class="cifra">{{ ta.principal.available_limit|euros }} <small>€</small></p>
+    {% if lim > 0 %}<div class="barra-uso" aria-hidden="true"><span style="width:{{ (disp / lim * 100)|round(1) }}%"></span></div>{% endif %}
+    <p class="detalle">Tarjeta principal {{ ta.principal.masked_pan or '' }} · {{ estado(ta.principal.status) }} · límite {{ ta.principal.credit_limit|euros }} €</p>
+  {% elif ta is none %}
+    <p class="cifra na" style="font-size:1.2rem">No disponible ahora mismo</p>
+  {% else %}
+    <p class="cifra na" style="font-size:1.2rem">No disponible: MKD no devuelve tarjeta principal</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="accesos">
+  {% if 'alertas' in resumen %}
+  <a class="acceso {% if al and al.altas %}atencion{% endif %}" href="{{ url_for('alerts') }}">{{ icono('alertas') }}
+    <span><strong>Alertas</strong>
+    <span class="dato">{% if al is none %}No disponible ahora mismo{% elif al.pendientes == 0 %}Ninguna pendiente{% else %}{{ al.pendientes }} pendiente{{ 's' if al.pendientes != 1 }}{% if al.altas %}, {{ al.altas }} de severidad alta{% endif %}{% endif %}</span></span>
+  </a>
+  {% endif %}
+  {% if 'tarjetas' in resumen %}
+  <a class="acceso" href="{{ url_for('cards') }}">{{ icono('tarjetas') }}
+    <span><strong>Tarjetas</strong>
+    <span class="dato">{% if ta is none %}No disponible ahora mismo{% else %}{{ ta.activas }} activa{{ 's' if ta.activas != 1 }} de {{ ta.total }}{% endif %}</span></span>
+  </a>
+  {% endif %}
+  {% if 'movimientos' in resumen %}
+  <a class="acceso" href="{{ url_for('transactions') }}">{{ icono('movimientos') }}
+    <span><strong>Movimientos</strong>
+    <span class="dato">{% if mv is none %}No disponible ahora mismo{% elif mv %}Último: {{ mv[0].created_at|fecha }}{% else %}Todavía no hay movimientos{% endif %}</span></span>
+  </a>
   {% endif %}
 </div>
+
+{% if 'movimientos' in resumen and mv is not none %}
+<h2>Últimos movimientos</h2>
+<div class="tabla"><table>
+  <tr><th>Fecha</th><th>Comercio</th><th class="num">Importe</th><th>Estado</th><th>Riesgo</th></tr>
+  {% for t in mv %}
+  <tr>
+    <td class="fecha">{{ t.created_at|fecha }}</td><td>{{ dato(t.merchant_name) }}</td>
+    <td class="num">{% if t.amount is not none %}{{ t.amount|euros }} {{ t.currency or '' }}{% else %}<span class="na">No disponible</span>{% endif %}</td>
+    <td>{{ estado(t.status) }}</td><td>{{ estado(t.risk_level) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="5" class="vacio">Todavía no hay movimientos.</td></tr>
+  {% endfor %}
+</table></div>
+{% endif %}
 {% endblock %}
