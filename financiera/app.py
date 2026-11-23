@@ -102,7 +102,7 @@ app.jinja_env.globals["csrf_token"] = csrf_token
 def csrf_protect():
     if request.method == "POST":
         sent = request.form.get("csrf_token", "")
-        if not secrets.compare_digest(sent, session.get("csrf", "")) or not sent:
+        if not sent or not secrets.compare_digest(sent, session.get("csrf", "")):
             abort(400)
 
 
@@ -112,8 +112,10 @@ def security_headers(resp):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["Content-Security-Policy"] = (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
     resp.headers["Cache-Control"] = "no-store"
+    if os.environ.get("COOKIE_SECURE", "false").lower() == "true":
+        resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return resp
 
 
@@ -144,6 +146,8 @@ def callback():
         "name": claims.get("name", ""),
         "roles": roles_from_claims(claims),
     }
+    if "id_token" in token:
+        session["id_token"] = token["id_token"]
     audit.info("LOGIN user=%s roles=%s ip=%s", session["user"]["username"],
                ",".join(session["user"]["roles"]) or "-", request.remote_addr)
     return redirect(url_for("index"))
@@ -153,13 +157,19 @@ def callback():
 @login_required
 def logout():
     audit.info("LOGOUT user=%s", session["user"]["username"])
+    id_token = session.pop("id_token", None)
     session.clear()
-    # Cierra también la sesión SSO en Keycloak.
+    # Cierra también la sesión SSO en Keycloak de forma segura.
     end = oauth.keycloak.load_server_metadata().get("end_session_endpoint")
-    return redirect(end + "?" + urlencode({
-        "client_id": OIDC_CLIENT_ID,
-        "post_logout_redirect_uri": url_for("index", _external=True),
-    }))
+    if end:
+        params = {
+            "client_id": OIDC_CLIENT_ID,
+            "post_logout_redirect_uri": url_for("index", _external=True),
+        }
+        if id_token:
+            params["id_token_hint"] = id_token
+        return redirect(end + "?" + urlencode(params))
+    return redirect(url_for("index"))
 
 
 # --- Páginas -----------------------------------------------------------------
@@ -189,8 +199,10 @@ def cards_create():
     if (usage_type not in ("SINGLE_USE", "PERMANENT") or not (0 < limit <= 5000)
             or not (1 <= days <= 1095) or (mcc and not re.fullmatch(r"\d{4}", mcc))):
         abort(400)
-    card = mkd.create_virtual_card(usage_type, float(limit), days, allowed_mcc=mcc or None)
-    log_action("crear_tarjeta_virtual", card=card["id"], tipo=usage_type, limite=limit)
+    # Normalizamos a 2 decimales antes de enviar
+    limit_clean = round(float(limit), 2)
+    card = mkd.create_virtual_card(usage_type, limit_clean, days, allowed_mcc=mcc or None)
+    log_action("crear_tarjeta_virtual", card=card["id"], tipo=usage_type, limite=f"{limit:.2f}")
     flash("Tarjeta virtual creada.")
     return redirect(url_for("cards"))
 
@@ -251,12 +263,3 @@ def mkd_error(err):
 
 @app.errorhandler(400)
 @app.errorhandler(401)
-@app.errorhandler(403)
-@app.errorhandler(404)
-def http_error(err):
-    return render_template("error.html", code=err.code, message=MESSAGES[err.code]), err.code
-
-
-@app.errorhandler(500)
-def server_error(err):
-    return render_template("error.html", code=500, message="Error interno."), 500
