@@ -16,3 +16,14 @@ add_filter( 'the_generator', '__return_empty_string' );
 add_filter( 'login_errors', function () {
     return 'Usuario o contraseña incorrectos.';
 } );
+
+// Quitar la versión de WordPress de las direcciones de scripts y estilos (?ver=6.8.2)
+function villacorrupta_quitar_version( $src ) {
+    global $wp_version;
+    if ( $src && strpos( $src, 'ver=' . $wp_version ) !== false ) {
+        $src = remove_query_arg( 'ver', $src );
+    }
+    return $src;
+}
+add_filter( 'script_loader_src', 'villacorrupta_quitar_version' );
+add_filter( 'style_loader_src', 'villacorrupta_quitar_version' );
