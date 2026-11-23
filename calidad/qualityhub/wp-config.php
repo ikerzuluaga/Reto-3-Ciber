@@ -90,6 +90,9 @@ define( 'WP_DEBUG', false );
 /* Add any custom values between this line and the "stop editing" line. */
 
 
+@ini_set('session.cookie_httponly', true);
+
+@ini_set('session.use_only_cookies', true);
 
 define( 'DISALLOW_FILE_EDIT', true );
 /* That's all, stop editing! Happy publishing. */

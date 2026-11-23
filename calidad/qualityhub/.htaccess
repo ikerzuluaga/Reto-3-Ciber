@@ -5,3 +5,9 @@
 # Cualquier cambio en las directivas que hay entre esos marcadores serán sobrescritas.
 
 # END WordPress
+<Files xmlrpc.php>
+    Require all denied
+</Files>
+<Files wp-config.php>
+    Require all denied
+</Files>
