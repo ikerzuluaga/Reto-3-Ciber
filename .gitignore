@@ -36,3 +36,4 @@ calidad/qualityhub/.user.ini
 # Wordfence: claves públicas y certificados de CA que necesita el plugin (no son secretos)
 !calidad/qualityhub/wp-content/plugins/wordfence/**/*.key
 !calidad/qualityhub/wp-content/plugins/wordfence/**/*.pem
+infra/phpldapadmin/docker-compose.override.yml
