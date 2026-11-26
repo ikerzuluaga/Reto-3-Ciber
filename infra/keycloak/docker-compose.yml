@@ -29,11 +29,20 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
-      KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME: http://10.11.0.79:8081
+      KC_HTTP_ENABLED: "false"
+      KC_HOSTNAME: https://10.11.0.79:8081
+      KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/certs/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/certs/keycloak.key
+      KC_HTTPS_PROTOCOLS: TLSv1.3,TLSv1.2
+      KC_HTTPS_CIPHER_SUITES: TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_CHACHA20_POLY1305_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
       KC_HEALTH_ENABLED: "true"
+      KC_TRUSTSTORE_PATHS: /opt/keycloak/conf/truststores/ca.crt
     ports:
-      - "8081:8080"
+      - "8081:8443"
+    volumes:
+      - /opt/dee-aed/certs/keycloak.crt:/opt/keycloak/certs/keycloak.crt:ro
+      - /opt/dee-aed/certs/keycloak.key:/opt/keycloak/certs/keycloak.key:ro
+      - /opt/dee-aed/certs/ca.crt:/opt/keycloak/conf/truststores/ca.crt:ro
     mem_limit: 1g
     security_opt:
       - no-new-privileges:true
@@ -44,7 +53,6 @@ services:
 
 volumes:
   postgres_data:
-
 networks:
   default:
     ipam:

@@ -42,5 +42,11 @@ infra/phpldapadmin/docker-compose.override.yml
 *.bak
 *_backup/
 
+# Certificados y claves del laboratorio (nunca al repositorio)
+/certs/
+*.csr
+*.srl
+*.ldif
+
 # Certificado PUBLICO de la CA del laboratorio (necesario para hablar con Keycloak por HTTPS)
 !calidad/qualityhub/wp-content/certs/lab-ca.crt
