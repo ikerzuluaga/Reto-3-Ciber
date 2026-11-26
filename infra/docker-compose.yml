@@ -39,6 +39,7 @@ services:
       WORDPRESS_DB_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env}
     volumes:
       - ../calidad/qualityhub:/var/www/html
+      - /srv/qualityhub-docs:/var/qh-docs
       - ./php/security.ini:/usr/local/etc/php/conf.d/security.ini:ro
     mem_limit: 512m
     security_opt:

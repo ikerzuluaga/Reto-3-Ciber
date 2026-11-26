@@ -95,6 +95,7 @@ define( 'WP_DEBUG', false );
 @ini_set('session.use_only_cookies', true);
 
 define( 'DISALLOW_FILE_EDIT', true );
+define( 'DISALLOW_FILE_MODS', true );
 /* That's all, stop editing! Happy publishing. */
 
 /** Absolute path to the WordPress directory. */
