@@ -37,3 +37,10 @@ calidad/qualityhub/.user.ini
 !calidad/qualityhub/wp-content/plugins/wordfence/**/*.key
 !calidad/qualityhub/wp-content/plugins/wordfence/**/*.pem
 infra/phpldapadmin/docker-compose.override.yml
+
+# Copias locales: nunca se suben
+*.bak
+*_backup/
+
+# Certificado PUBLICO de la CA del laboratorio (necesario para hablar con Keycloak por HTTPS)
+!calidad/qualityhub/wp-content/certs/lab-ca.crt

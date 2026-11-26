@@ -5,7 +5,9 @@ services:
     container_name: financiera
     env_file: .env            # .env NO se sube a GitHub (está en .gitignore)
     ports:
-      - "8082:8000"           # En la VM2: 8080 es QualityHub
+      - "127.0.0.1:18082:8000"           # En la VM2: 8080 es QualityHub
+    volumes:
+      - /opt/dee-aed/certs/bundle.pem:/etc/ssl/vc/bundle.pem:ro
     read_only: true
     tmpfs:
       - /tmp

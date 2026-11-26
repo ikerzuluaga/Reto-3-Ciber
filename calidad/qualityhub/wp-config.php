@@ -103,4 +103,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** Sets up WordPress vars and included files. */
+if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') {
+    $_SERVER['HTTPS'] = 'on';
+}
+define('WP_HOME', 'https://10.11.0.80:8080');
+define('WP_SITEURL', 'https://10.11.0.80:8080');
 require_once ABSPATH . 'wp-settings.php';
