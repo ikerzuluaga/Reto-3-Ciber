@@ -1,0 +1,104 @@
+[
+ {
+  "fichero": "PR-CAL-01_Control_de_la_documentacion.pdf",
+  "titulo": "PR-CAL-01 Control de la documentación",
+  "tipo": "procedimiento",
+  "ambito": "calidad",
+  "responsable": "Responsable de Calidad",
+  "revisiones": [
+   "PR-CAL-01_Control_de_la_documentacion.pdf",
+   "PR-CAL-01_Control_de_la_documentacion_rev2.pdf"
+  ]
+ },
+ {
+  "fichero": "PR-CAL-02_Gestion_de_no_conformidades_y_acciones_correctivas.docx",
+  "titulo": "PR-CAL-02 Gestión de no conformidades y acciones correctivas",
+  "tipo": "procedimiento",
+  "ambito": "calidad",
+  "responsable": "Responsable de Calidad",
+  "revisiones": [
+   "PR-CAL-02_Gestion_de_no_conformidades_y_acciones_correctivas.docx"
+  ]
+ },
+ {
+  "fichero": "IT-CAL-01_Realizacion_de_auditorias_internas.pdf",
+  "titulo": "IT-CAL-01 Realización de auditorías internas",
+  "tipo": "instruccion",
+  "ambito": "calidad",
+  "responsable": "Responsable de Calidad",
+  "revisiones": [
+   "IT-CAL-01_Realizacion_de_auditorias_internas.pdf"
+  ]
+ },
+ {
+  "fichero": "RG-CAL-01_Registro_de_no_conformidades_2026.docx",
+  "titulo": "RG-CAL-01 Registro de no conformidades 2026",
+  "tipo": "registro",
+  "ambito": "calidad",
+  "responsable": "Responsable de Calidad",
+  "revisiones": [
+   "RG-CAL-01_Registro_de_no_conformidades_2026.docx"
+  ]
+ },
+ {
+  "fichero": "PR-FIN-01_Aprobacion_de_pagos_y_gastos.pdf",
+  "titulo": "PR-FIN-01 Aprobación de pagos y gastos",
+  "tipo": "procedimiento",
+  "ambito": "financiera",
+  "responsable": "Responsable Financiero",
+  "revisiones": [
+   "PR-FIN-01_Aprobacion_de_pagos_y_gastos.pdf",
+   "PR-FIN-01_Aprobacion_de_pagos_y_gastos_rev2.pdf"
+  ]
+ },
+ {
+  "fichero": "IT-FIN-01_Conciliacion_bancaria_mensual.docx",
+  "titulo": "IT-FIN-01 Conciliación bancaria mensual",
+  "tipo": "instruccion",
+  "ambito": "financiera",
+  "responsable": "Responsable Financiero",
+  "revisiones": [
+   "IT-FIN-01_Conciliacion_bancaria_mensual.docx"
+  ]
+ },
+ {
+  "fichero": "RG-FIN-01_Registro_de_incidencias_con_tarjetas.pdf",
+  "titulo": "RG-FIN-01 Registro de incidencias con tarjetas",
+  "tipo": "registro",
+  "ambito": "financiera",
+  "responsable": "Responsable Financiero",
+  "revisiones": [
+   "RG-FIN-01_Registro_de_incidencias_con_tarjetas.pdf"
+  ]
+ },
+ {
+  "fichero": "PR-ADM-01_Alta_y_baja_de_empleados.docx",
+  "titulo": "PR-ADM-01 Alta y baja de empleados",
+  "tipo": "procedimiento",
+  "ambito": "administracion",
+  "responsable": "Responsable de Administración",
+  "revisiones": [
+   "PR-ADM-01_Alta_y_baja_de_empleados.docx"
+  ]
+ },
+ {
+  "fichero": "IT-ADM-01_Gestion_de_contrasenas_y_accesos.pdf",
+  "titulo": "IT-ADM-01 Gestión de contraseñas y accesos",
+  "tipo": "instruccion",
+  "ambito": "administracion",
+  "responsable": "Responsable de Administración",
+  "revisiones": [
+   "IT-ADM-01_Gestion_de_contrasenas_y_accesos.pdf"
+  ]
+ },
+ {
+  "fichero": "RG-ADM-01_Registro_de_formacion_del_personal.docx",
+  "titulo": "RG-ADM-01 Registro de formación del personal",
+  "tipo": "registro",
+  "ambito": "administracion",
+  "responsable": "Responsable de Administración",
+  "revisiones": [
+   "RG-ADM-01_Registro_de_formacion_del_personal.docx"
+  ]
+ }
+]

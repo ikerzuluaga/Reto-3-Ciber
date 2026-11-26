@@ -65,7 +65,7 @@ add_action( 'admin_init', function () {
 /** Tras iniciar sesión, los perfiles documentales van directos a QualityHub. */
 add_filter( 'login_redirect', function ( $destino, $solicitado, $user ) {
 	if ( $user instanceof WP_User && qhd_es_perfil_documental( qhd_perfil( $user->ID ) ) ) {
-		return admin_url( 'admin.php?page=qualityhub' );
+		return admin_url( 'admin.php?page=qualityhub-documentos' );
 	}
 	return $destino;
 }, 10, 3 );
@@ -85,6 +85,18 @@ add_action( 'admin_menu', function () {
 	}
 	add_menu_page( 'QualityHub', 'QualityHub', 'read', 'qualityhub', 'qhd_pantalla_inicio', 'dashicons-media-document', 3 );
 	add_submenu_page( 'qualityhub', 'Mi acceso', 'Mi acceso', 'read', 'qualityhub', 'qhd_pantalla_inicio' );
+	if ( qhd_puede( 'listar' ) ) {
+		add_submenu_page( 'qualityhub', 'Documentos', 'Documentos', 'read', 'qualityhub-documentos', 'qhd_pantalla_documentos' );
+		// Ficha de documento: página sin entrada en el menú (se llega desde el listado).
+		add_submenu_page( '', 'Documento', 'Documento', 'read', 'qualityhub-documento', 'qhd_pantalla_documento' );
+	}
+	if ( qhd_puede( 'subir' ) ) {
+		add_submenu_page( 'qualityhub', 'Subir documento', 'Subir documento', 'read', 'qualityhub-subir', 'qhd_pantalla_subir' );
+	}
+	if ( qhd_puede( 'gestionar_usuarios' ) ) {
+		add_submenu_page( 'qualityhub', 'Usuarios y ámbitos', 'Usuarios y ámbitos', 'read', 'qualityhub-usuarios', 'qhd_pantalla_usuarios' );
+		add_submenu_page( 'qualityhub', 'Registro', 'Registro', 'read', 'qualityhub-registro', 'qhd_pantalla_registro' );
+	}
 } );
 
 /** Aviso al administrador si el almacén privado no está bien preparado. */
