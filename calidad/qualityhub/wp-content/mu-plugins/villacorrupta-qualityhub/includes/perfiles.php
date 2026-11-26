@@ -54,15 +54,6 @@ function qhd_perfil( $user_id = null ) {
 	return qhd_limitar( $u['perfil'], $u['techo'] );
 }
 
-/** Ámbitos asignados al usuario (solo los que existen en la configuración). */
-function qhd_ambitos( $user_id = null ) {
-	$u = qhd_usuario( $user_id );
-	if ( ! $u || '' === $u['ambitos'] ) {
-		return array();
-	}
-	return array_values( array_intersect( explode( ',', $u['ambitos'] ), array_keys( QHD_AMBITOS ) ) );
-}
-
 /** ¿El perfil da acceso a documentos? (El Administrador técnico no.) */
 function qhd_es_perfil_documental( $perfil ) {
 	return isset( QHD_NIVEL[ $perfil ] );
@@ -70,36 +61,23 @@ function qhd_es_perfil_documental( $perfil ) {
 
 /**
  * Decide si el usuario puede hacer una acción. Única fuente de verdad de los permisos.
+ * Los permisos dependen solo del perfil: todos los perfiles documentales ven todos los
+ * documentos (el ámbito es una categoría para clasificar y filtrar, no una restricción).
  *
  * @param string     $accion  listar | ver | descargar | subir | revisar | eliminar | gestionar_usuarios
- * @param array|null $doc     Documento (al menos la clave 'ambito') o, para "subir", el ámbito elegido.
+ * @param array|null $doc     Documento (no influye en la decisión; se mantiene por claridad en las llamadas).
  */
 function qhd_puede( $accion, $doc = null, $user_id = null ) {
 	$perfil = qhd_perfil( $user_id );
 	if ( ! qhd_es_perfil_documental( $perfil ) ) {
 		return false; // Sin perfil o Administrador técnico: nada documental.
 	}
-	if ( 'responsable_calidad' === $perfil ) {
-		return in_array( $accion, array( 'listar', 'ver', 'descargar', 'subir', 'revisar', 'eliminar', 'gestionar_usuarios' ), true );
-	}
-	$ambitos   = qhd_ambitos( $user_id );
-	$ambito    = is_array( $doc ) && isset( $doc['ambito'] ) ? $doc['ambito'] : null;
-	$en_ambito = null !== $ambito && in_array( $ambito, $ambitos, true );
-
-	switch ( $accion ) {
-		case 'listar':
-			return true; // El listado se filtra después por ámbitos.
-		case 'ver':
-		case 'descargar':
-			return $en_ambito;
-		case 'subir':
-			// Sin ámbito concreto: ¿puede abrir el formulario? Con ámbito: ¿puede subir ahí?
-			return 'responsable' === $perfil && ( null === $ambito ? ! empty( $ambitos ) : $en_ambito );
-		case 'revisar':
-			return 'responsable' === $perfil && $en_ambito;
-		default:
-			return false; // eliminar, gestionar_usuarios y cualquier acción desconocida.
-	}
+	$permisos = array(
+		'usuario'             => array( 'listar', 'ver', 'descargar' ),
+		'responsable'         => array( 'listar', 'ver', 'descargar', 'subir', 'revisar' ),
+		'responsable_calidad' => array( 'listar', 'ver', 'descargar', 'subir', 'revisar', 'eliminar', 'gestionar_usuarios' ),
+	);
+	return in_array( $accion, $permisos[ $perfil ], true );
 }
 
 /**
@@ -120,7 +98,6 @@ function qhd_al_iniciar_sesion( $user, $claim ) {
 			'user_id'         => $user->ID,
 			'techo'           => $techo,
 			'perfil'          => $techo, // Primer acceso: el perfil autorizado por la organización.
-			'ambitos'         => '',     // Sin ámbitos hasta que se los asigne el Responsable de Calidad.
 			'activo'          => 1,
 			'ultima_conexion' => '' !== $techo ? $ahora : null,
 			'modificado'      => $ahora,

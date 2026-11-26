@@ -131,17 +131,3 @@ const QHD_MENSAJES = array(
 	'confirmar'   => array( 'error', 'Marca la casilla de confirmación para eliminar el documento.' ),
 	'no_encontrado' => array( 'error', 'El documento no existe.' ),
 );
-
-/** Muestra el mensaje indicado en la URL (?qhd_msg=código) si está en la lista. */
-function qhd_mostrar_mensaje() {
-	$c = isset( $_GET['qhd_msg'] ) ? sanitize_key( wp_unslash( $_GET['qhd_msg'] ) ) : '';
-	if ( isset( QHD_MENSAJES[ $c ] ) ) {
-		printf( '<div class="notice notice-%s"><p>%s</p></div>', esc_attr( QHD_MENSAJES[ $c ][0] ), esc_html( QHD_MENSAJES[ $c ][1] ) );
-	}
-}
-
-/** Vuelve a una pantalla del plugin con un mensaje. */
-function qhd_volver( $pagina, $mensaje, $extra = array() ) {
-	wp_safe_redirect( add_query_arg( array_merge( array( 'page' => $pagina, 'qhd_msg' => $mensaje ), $extra ), admin_url( 'admin.php' ) ) );
-	exit;
-}

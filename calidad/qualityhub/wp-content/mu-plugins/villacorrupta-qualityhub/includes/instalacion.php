@@ -48,7 +48,8 @@ function qhd_instalar() {
 		KEY documento_id (documento_id)
 	) $charset;" );
 
-	// Perfil efectivo, techo autorizado por Keycloak, ámbitos y última conexión de cada usuario.
+	// Perfil efectivo, techo autorizado por Keycloak y última conexión de cada usuario.
+	// (La columna ambitos ya no se usa: el ámbito es solo la categoría de cada documento.)
 	dbDelta( 'CREATE TABLE ' . qhd_tabla( 'usuarios' ) . " (
 		user_id bigint(20) unsigned NOT NULL,
 		techo varchar(30) NOT NULL DEFAULT '',
