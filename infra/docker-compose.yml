@@ -11,6 +11,7 @@ services:
       MYSQL_USER: qhuser
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?falta MYSQL_PASSWORD en .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?falta MYSQL_ROOT_PASSWORD en .env}
+      MARIADB_ROOT_HOST: localhost
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./calidad/db-init/qualityhub.sql:/docker-entrypoint-initdb.d/qualityhub.sql
