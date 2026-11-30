@@ -1,0 +1,29 @@
+server {
+    listen 8080 ssl;
+    listen [::]:8080 ssl;
+    server_name 10.11.0.80;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "frame-ancestors 'self';" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    ssl_certificate /etc/ssl/lab-ca/server.crt;
+    ssl_certificate_key /etc/ssl/lab-ca/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 12m;
+
+    location / {
+        proxy_pass http://127.0.0.1:18080;
+        proxy_set_header Host $host:8080;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $host:8080;
+	proxy_buffer_size 128k;
+	proxy_buffers 8 256k;
+	proxy_busy_buffers_size 256k;
+    }
+}
