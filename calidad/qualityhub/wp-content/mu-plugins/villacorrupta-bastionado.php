@@ -27,3 +27,8 @@ function villacorrupta_quitar_version( $src ) {
 }
 add_filter( 'script_loader_src', 'villacorrupta_quitar_version' );
 add_filter( 'style_loader_src', 'villacorrupta_quitar_version' );
+
+// Sesión de WordPress: máximo 8 horas, también con "Recuérdame" (por defecto 2 o 14 días)
+add_filter( 'auth_cookie_expiration', function () {
+	return 8 * HOUR_IN_SECONDS;
+} );
