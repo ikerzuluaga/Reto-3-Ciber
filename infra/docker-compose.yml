@@ -41,6 +41,7 @@ services:
       - ../calidad/qualityhub:/var/www/html
       - /srv/qualityhub-docs:/var/qh-docs
       - ./php/security.ini:/usr/local/etc/php/conf.d/security.ini:ro
+      - ./apache/security.conf:/etc/apache2/conf-available/security.conf:ro
     mem_limit: 512m
     security_opt:
       - no-new-privileges:true
