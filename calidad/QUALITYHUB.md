@@ -51,3 +51,27 @@ La base de datos no cambia respecto a la versión anterior (mismas tablas y colu
 
 `ejemplos-qualityhub/cargar-ejemplos.php` usa las mismas clases (`Fichero::desde_disco`,
 `Documento::crear`, `anadir_revision`), así que pasa exactamente las mismas validaciones que la subida web.
+
+## Pruebas
+
+`calidad/tests/` (fuera de la carpeta pública de WordPress). Se ejecutan sin WordPress ni base de datos:
+
+```bash
+php calidad/tests/ejecutar.php
+```
+
+La CI de GitHub las lanza en cada push. Los ficheros de prueba (buenos y maliciosos) se generan en una
+carpeta temporal durante la ejecución: en el repositorio no se guarda ningún fichero malicioso.
+
+| Fichero | Qué comprueba |
+|---|---|
+| `PerfilesTest.php` | La matriz completa de permisos (4 perfiles × 7 acciones), el techo que llega de Keycloak y que el perfil nunca lo supera. |
+| `UsuarioTest.php` | Perfil efectivo, acceso retirado, perfil manipulado en la base de datos, admin técnico sin documentos y quién puede editar a quién. |
+| `FicheroTest.php` | PDF con JavaScript, `/Launch`, adjuntos o acciones automáticas; DOCX con macros, objetos incrustados, ActiveX o ejecutables; ficheros disfrazados (texto, `.exe` o PHP con extensión `.pdf`); extensiones prohibidas; bomba zip; tamaño. |
+| `AlmacenTest.php` | Que el almacén solo acepta los nombres aleatorios del plugin (sin recorrido de directorios ni extensiones peligrosas). |
+| `DocumentoTest.php` | Separación de código y nombre, validación del formulario de alta y etiquetas del registro. |
+| `EstructuraTest.php` | Análisis estático del código: todos los ficheros bloquean el acceso directo, cada clase en su fichero y espacio de nombres, plantillas sin acceso a la petición ni a la base de datos, sin funciones peligrosas (`eval`, `exec`, `unserialize`…), consultas con `prepare()` y plantillas sin estilos en línea ni JavaScript (CSP). |
+
+Las pruebas se validaron quitando a propósito cada regla de detección de los validadores: en todos los
+casos alguna prueba falla. Durante su desarrollo detectaron un fallo real, ya corregido: la expresión
+que comprueba los nombres del almacén aceptaba un salto de línea al final.

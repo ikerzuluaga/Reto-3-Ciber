@@ -44,15 +44,18 @@ jobs:
         run: docker build -t financiera:ci financiera
 
   qualityhub:
-    name: QualityHub · sintaxis PHP
+    name: QualityHub · sintaxis PHP y pruebas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: php -l en el plugin y el script de carga
+      - name: php -l en el plugin, el script de carga y las pruebas
         run: |
           php --version
-          find calidad/qualityhub/wp-content/mu-plugins calidad/ejemplos-qualityhub -name '*.php' -print0 \
+          php -m | grep -E '^(zip|fileinfo)$'   # Extensiones que usan los validadores
+          find calidad/qualityhub/wp-content/mu-plugins calidad/ejemplos-qualityhub calidad/tests -name '*.php' -print0 \
             | xargs -0 -n1 php -l
+      - name: Pruebas (permisos, validación de ficheros y estructura del código)
+        run: php -d memory_limit=512M calidad/tests/ejecutar.php
 
   secretos:
     name: Secretos · gitleaks (todo el historial)
