@@ -88,6 +88,10 @@
   .btn-peligro{background:#fff;color:var(--rojo);border:1px solid #E1B4B0;border-radius:3px;padding:.35rem .8rem;font-size:.88rem}
   .btn-peligro:hover{border-color:var(--rojo)}
   form.inline{display:inline;margin:0}
+  a.btn,a.btn-sec{display:inline-block;text-decoration:none}
+  .btn-sec{display:inline-flex;align-items:center;gap:.35rem}
+  .mt{margin-top:1rem}
+  .tenue{color:var(--tinta-2)}
 
   @media (max-width:640px){
     h1{font-size:1.6rem}
@@ -108,17 +112,17 @@
 <header class="barra">
   <div class="barra-in">
     <a class="marca" href="{{ url_for('index') }}">Villacorrupta <span>Finanzas</span></a>
-    {% if session.user %}
-      {% set r = session.user.roles %}
+    {% set u = usuario_actual() %}
+    {% if u %}
       {% from "_macros.html" import icono %}
       <nav class="nav" aria-label="Secciones">
         <a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>{{ icono('inicio') }}<span>Inicio</span></a>
-        {% if 'cards:read' in r %}<a href="{{ url_for('cards') }}" {% if request.endpoint == 'cards' %}aria-current="page"{% endif %}>{{ icono('tarjetas') }}<span>Tarjetas</span></a>{% endif %}
-        {% if 'transactions:read' in r %}<a href="{{ url_for('transactions') }}" {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>{{ icono('movimientos') }}<span>Movimientos</span></a>{% endif %}
-        {% if 'alerts:read' in r %}<a href="{{ url_for('alerts') }}" {% if request.endpoint == 'alerts' %}aria-current="page"{% endif %}>{{ icono('alertas') }}<span>Alertas</span></a>{% endif %}
+        {% if u.puede(Permiso.LEER_TARJETAS) %}<a href="{{ url_for('cards') }}" {% if request.endpoint == 'cards' %}aria-current="page"{% endif %}>{{ icono('tarjetas') }}<span>Tarjetas</span></a>{% endif %}
+        {% if u.puede(Permiso.LEER_MOVIMIENTOS) %}<a href="{{ url_for('transactions') }}" {% if request.endpoint == 'transactions' %}aria-current="page"{% endif %}>{{ icono('movimientos') }}<span>Movimientos</span></a>{% endif %}
+        {% if u.puede(Permiso.LEER_ALERTAS) %}<a href="{{ url_for('alerts') }}" {% if request.endpoint == 'alerts' %}aria-current="page"{% endif %}>{{ icono('alertas') }}<span>Alertas</span></a>{% endif %}
       </nav>
       <div class="sesion">
-        <span>{{ session.user.name or session.user.username }}{% if session.user.perfil %} · <em>{{ {'gestion':'Gestión','consulta':'Consulta'}[session.user.perfil] }}</em>{% endif %}</span>
+        <span>{{ u.nombre_visible }}{% if u.perfil %} · <em>{{ u.perfil.etiqueta }}</em>{% endif %}</span>
         <form class="inline" method="post" action="{{ url_for('logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button>Cerrar sesión</button>

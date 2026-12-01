@@ -5,8 +5,8 @@
 <p class="codigo">{{ code }}</p>
 <h1>{{ message }}</h1>
 <div class="botones">
-  {% if reintentar %}<a class="btn" style="text-decoration:none" href="{{ reintentar }}">Reintentar</a>{% endif %}
-  {% if relogin %}<a class="btn" style="text-decoration:none" href="{{ url_for('login') }}">Volver a iniciar sesión</a>{% endif %}
-  <a href="{{ url_for('index') }}">Volver al inicio</a>
+  {% if reintentar %}<a class="btn" href="{{ reintentar }}">Reintentar</a>{% endif %}
+  {% if relogin %}<a class="btn" href="{{ url_for('login') }}">Volver a iniciar sesión</a>{% endif %}
+  <a class="btn-sec" href="{{ url_for('index') }}">← Volver al inicio</a>
 </div>
 {% endblock %}

@@ -1,138 +1,175 @@
 """Cliente de la API MKD Fintech.
 
-Todo el acceso a la API pasa por aquí y SOLO desde el servidor. El navegador
-nunca ve ni la URL de la API ni las credenciales del grupo.
+Todo el acceso a la API pasa por la clase ClienteMKD y SOLO desde el servidor.
+El navegador nunca ve ni la URL de la API ni las credenciales del grupo.
 
 La API ya limita los datos al grupo dueño de las credenciales (Villacorrupta):
 no existe ningún parámetro "grupo" o "empresa" que se pueda manipular.
 """
 import logging
-import os
 import threading
 import time
 
 import requests
 
+from modelos import Alerta, Movimiento, Tarjeta
+
 log = logging.getLogger("mkd")
 
-BASE_URL = os.environ.get("MKD_BASE_URL", "https://banco.passerlabs.com").rstrip("/")
-CLIENT_ID = os.environ["MKD_CLIENT_ID"]
-CLIENT_SECRET = os.environ["MKD_CLIENT_SECRET"]
-TIMEOUT = 10  # segundos
 
-
-class MKDError(Exception):
+# --- Errores -------------------------------------------------------------------
+class ErrorMKD(Exception):
     """Error al hablar con MKD. `status` es el código HTTP (0 = sin respuesta)."""
 
-    def __init__(self, status):
+    mensaje = "MKD Fintech ha rechazado la operación. No se ha realizado."
+
+    def __init__(self, status: int):
         super().__init__(f"MKD respondió {status}")
         self.status = status
 
-
-_lock = threading.Lock()
-_token = {"value": None, "expires": 0.0, "scopes": []}
-
-
-def _get_token(force=False):
-    """Token bearer del grupo, cacheado en memoria hasta poco antes de caducar."""
-    with _lock:
-        if not force and _token["value"] and time.time() < _token["expires"] - 30:
-            return _token["value"]
-        try:
-            r = requests.post(
-                f"{BASE_URL}/api/v1/auth/token",
-                json={"client_id": CLIENT_ID, "client_secret": CLIENT_SECRET},
-                timeout=TIMEOUT,
-            )
-        except requests.RequestException:
-            log.error("MKD no responde al pedir token")
-            raise MKDError(0)
-        if r.status_code != 200:
-            log.error("MKD rechazó las credenciales del grupo (%s)", r.status_code)
-            raise MKDError(r.status_code)
-        data = r.json()
-        _token.update(
-            value=data["access_token"],
-            expires=time.time() + int(data["expires_in"]),
-            scopes=data.get("scopes", []),
-        )
-        return _token["value"]
+    @staticmethod
+    def desde_estado(status: int) -> "ErrorMKD":
+        """Devuelve la subclase que corresponde al código de respuesta."""
+        if status == 0 or status >= 500:
+            return MKDSinConexion(status)
+        if status in (401, 403):
+            return MKDSinPermiso(status)
+        if status == 404:
+            return MKDNoEncontrado(status)
+        if status in (409, 422):
+            return MKDDatosRechazados(status)
+        if status == 429:
+            return MKDDemasiadasPeticiones(status)
+        return ErrorMKD(status)
 
 
-def _request(method, path, params=None, body=None):
-    for attempt in (1, 2):
-        token = _get_token(force=(attempt == 2))
-        try:
-            r = requests.request(
-                method,
-                f"{BASE_URL}{path}",
-                headers={"Authorization": f"Bearer {token}"},
-                params={k: v for k, v in (params or {}).items() if v not in (None, "")},
-                json=body,
-                timeout=TIMEOUT,
-            )
-        except requests.RequestException:
-            log.error("MKD no responde en %s %s", method, path)
-            raise MKDError(0)
-        if r.status_code == 401 and attempt == 1:
-            continue  # token caducado o revocado: se pide otro y se reintenta una vez
-        if r.status_code >= 400:
-            # El detalle se queda en el log del servidor, nunca se enseña al usuario.
-            log.warning("MKD %s %s -> %s %s", method, path, r.status_code, r.text[:300])
-            raise MKDError(r.status_code)
-        return r.json()
+class MKDSinConexion(ErrorMKD):
+    mensaje = "No se ha podido conectar con MKD Fintech. La operación no se ha realizado; inténtalo de nuevo."
 
 
-# --- Identidad del grupo -----------------------------------------------------
-def me():
-    return _request("GET", "/api/v1/auth/me")
+class MKDSinPermiso(ErrorMKD):
+    mensaje = "MKD Fintech ha rechazado la operación por permisos. No se ha realizado."
 
 
-# --- Tarjetas ----------------------------------------------------------------
-def list_cards():
-    return _request("GET", "/api/v1/cards")
+class MKDNoEncontrado(ErrorMKD):
+    mensaje = "MKD Fintech no encuentra el elemento indicado. No se ha realizado ningún cambio."
 
 
-def get_card(card_id):
-    return _request("GET", f"/api/v1/cards/{card_id}")
+class MKDDatosRechazados(ErrorMKD):
+    @property
+    def mensaje(self):
+        if self.status == 409:
+            return "MKD Fintech no permite la operación en el estado actual. No se ha realizado."
+        return "MKD Fintech ha rechazado los datos de la operación (estado o límites no válidos). No se ha realizado."
 
 
-def create_virtual_card(usage_type, limit, expires_in_days=30,
-                        allowed_mcc=None, merchant_restriction=None):
-    body = {"usage_type": usage_type, "limit": limit, "expires_in_days": expires_in_days}
-    if allowed_mcc:
-        body["allowed_mcc"] = allowed_mcc
-    if merchant_restriction:
-        body["merchant_restriction"] = merchant_restriction
-    return _request("POST", "/api/v1/cards/virtual", body=body)
+class MKDDemasiadasPeticiones(ErrorMKD):
+    mensaje = "MKD Fintech ha alcanzado su límite de peticiones. Inténtalo de nuevo en unos minutos."
 
 
-def revoke_card(card_id):
-    return _request("POST", f"/api/v1/cards/{card_id}/revoke")
+# Nombre anterior, por compatibilidad con scripts de comprobación.
+MKDError = ErrorMKD
 
 
-def request_unblock(card_id, reason):
-    """Crea en MKD una alerta que solicita revisar y desbloquear una tarjeta bloqueada."""
-    return _request("POST", f"/api/v1/cards/{card_id}/unblock-requests", body={"reason": reason})
+# --- Cliente -------------------------------------------------------------------
+class ClienteMKD:
+    TIEMPO_MAXIMO = 10  # segundos por petición
 
+    def __init__(self, url_base: str, client_id: str, client_secret: str):
+        self.url_base = url_base.rstrip("/")
+        self._client_id = client_id
+        self._client_secret = client_secret
+        self._bloqueo = threading.Lock()
+        self._token = None
+        self._caduca = 0.0
+        self.scopes = []
 
-# --- Transacciones -----------------------------------------------------------
-def list_transactions(status=None, risk_level=None, limit=100, offset=0):
-    return _request("GET", "/api/v1/transactions", params={
-        "status": status, "risk_level": risk_level, "limit": limit, "offset": offset,
-    })
+    # Autenticación del grupo ------------------------------------------------
+    def _obtener_token(self, renovar: bool = False) -> str:
+        """Token del grupo, guardado en memoria hasta poco antes de caducar."""
+        with self._bloqueo:
+            if not renovar and self._token and time.time() < self._caduca - 30:
+                return self._token
+            try:
+                r = requests.post(
+                    f"{self.url_base}/api/v1/auth/token",
+                    json={"client_id": self._client_id, "client_secret": self._client_secret},
+                    timeout=self.TIEMPO_MAXIMO,
+                )
+            except requests.RequestException:
+                log.error("MKD no responde al pedir token")
+                raise ErrorMKD.desde_estado(0)
+            if r.status_code != 200:
+                log.error("MKD rechazó las credenciales del grupo (%s)", r.status_code)
+                raise ErrorMKD.desde_estado(r.status_code)
+            datos = r.json()
+            self._token = datos["access_token"]
+            self._caduca = time.time() + int(datos["expires_in"])
+            self.scopes = datos.get("scopes", [])
+            return self._token
 
+    def _peticion(self, metodo: str, ruta: str, parametros=None, cuerpo=None):
+        for intento in (1, 2):
+            token = self._obtener_token(renovar=(intento == 2))
+            try:
+                r = requests.request(
+                    metodo,
+                    f"{self.url_base}{ruta}",
+                    headers={"Authorization": f"Bearer {token}"},
+                    params={k: v for k, v in (parametros or {}).items() if v not in (None, "")},
+                    json=cuerpo,
+                    timeout=self.TIEMPO_MAXIMO,
+                )
+            except requests.RequestException:
+                log.error("MKD no responde en %s %s", metodo, ruta)
+                raise ErrorMKD.desde_estado(0)
+            if r.status_code == 401 and intento == 1:
+                continue  # token caducado o revocado: se pide otro y se reintenta una vez
+            if r.status_code >= 400:
+                # El detalle se queda en el log del servidor, nunca se enseña al usuario.
+                log.warning("MKD %s %s -> %s %s", metodo, ruta, r.status_code, r.text[:300])
+                raise ErrorMKD.desde_estado(r.status_code)
+            return r.json()
 
-# --- Alertas -----------------------------------------------------------------
-def list_alerts(status=None, severity=None, limit=100, offset=0):
-    return _request("GET", "/api/v1/alerts", params={
-        "status": status, "severity": severity, "limit": limit, "offset": offset,
-    })
+    # Identidad del grupo ------------------------------------------------------
+    def identidad(self) -> dict:
+        return self._peticion("GET", "/api/v1/auth/me")
 
+    # Tarjetas -----------------------------------------------------------------
+    def tarjetas(self) -> list:
+        return [Tarjeta.desde_api(t) for t in self._peticion("GET", "/api/v1/cards")]
 
-def get_alert(alert_id):
-    return _request("GET", f"/api/v1/alerts/{alert_id}")
+    def tarjeta(self, tarjeta_id: str) -> Tarjeta:
+        return Tarjeta.desde_api(self._peticion("GET", f"/api/v1/cards/{tarjeta_id}"))
 
+    def crear_tarjeta_virtual(self, tipo_uso: str, limite: float, dias: int = 30,
+                              mcc_permitido: str = None) -> Tarjeta:
+        cuerpo = {"usage_type": tipo_uso, "limit": limite, "expires_in_days": dias}
+        if mcc_permitido:
+            cuerpo["allowed_mcc"] = mcc_permitido
+        return Tarjeta.desde_api(self._peticion("POST", "/api/v1/cards/virtual", cuerpo=cuerpo))
 
-def acknowledge_alert(alert_id):
-    return _request("POST", f"/api/v1/alerts/{alert_id}/acknowledge")
+    def revocar_tarjeta(self, tarjeta_id: str) -> Tarjeta:
+        return Tarjeta.desde_api(self._peticion("POST", f"/api/v1/cards/{tarjeta_id}/revoke"))
+
+    def solicitar_desbloqueo(self, tarjeta_id: str, motivo: str) -> dict:
+        """Crea en MKD una alerta que solicita revisar y desbloquear la tarjeta."""
+        return self._peticion("POST", f"/api/v1/cards/{tarjeta_id}/unblock-requests",
+                              cuerpo={"reason": motivo})
+
+    # Movimientos --------------------------------------------------------------
+    def movimientos(self, estado: str = None, riesgo: str = None, limite: int = 100) -> list:
+        datos = self._peticion("GET", "/api/v1/transactions", parametros={
+            "status": estado, "risk_level": riesgo, "limit": limite, "offset": 0})
+        return [Movimiento.desde_api(m) for m in datos]
+
+    # Alertas ------------------------------------------------------------------
+    def alertas(self) -> list:
+        datos = self._peticion("GET", "/api/v1/alerts", parametros={"limit": 100, "offset": 0})
+        return [Alerta.desde_api(a) for a in datos]
+
+    def alerta(self, alerta_id: str) -> Alerta:
+        return Alerta.desde_api(self._peticion("GET", f"/api/v1/alerts/{alerta_id}"))
+
+    def confirmar_alerta(self, alerta_id: str) -> dict:
+        return self._peticion("POST", f"/api/v1/alerts/{alerta_id}/acknowledge")

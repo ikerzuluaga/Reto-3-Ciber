@@ -3,16 +3,16 @@
 {% block title %}Alertas{% endblock %}
 {% block content %}
 {{ cabecera('Alertas', obtenido) }}
-{% set gestion = 'alerts:write' in session.user.roles %}
+{% set gestion = usuario_actual().puede(Permiso.GESTIONAR_ALERTAS) %}
 <div class="tabla"><table>
   <tr><th>Fecha</th><th>Severidad</th><th>Título</th><th>Descripción</th><th>Estado</th>{% if gestion %}<th></th>{% endif %}</tr>
-  {% for a in alerts %}
+  {% for a in alertas %}
   <tr>
-    <td class="fecha">{{ a.created_at|fecha }}</td><td>{{ estado(a.severity) }}</td>
-    <td><strong>{{ dato(a.title) }}</strong></td><td>{{ dato(a.description) }}</td><td>{{ estado(a.status) }}</td>
+    <td class="fecha">{{ a.fecha|fecha }}</td><td>{{ estado(a.severidad) }}</td>
+    <td><strong>{{ dato(a.titulo) }}</strong></td><td>{{ dato(a.descripcion) }}</td><td>{{ estado(a.estado) }}</td>
     {% if gestion %}
     <td class="num">
-      {% if not a.resolved_at %}
+      {% if a.pendiente %}
       <form class="inline" method="post" action="{{ url_for('op_alerta', alert_id=a.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn-sec">Confirmar</button>

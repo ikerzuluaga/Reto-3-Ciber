@@ -1,45 +1,44 @@
 {% extends "base.html" %}
-{% from "_macros.html" import estado, dato, tipo_tarjeta, icono %}
+{% from "_macros.html" import estado, dato %}
 {% block title %}Confirmar operación{% endblock %}
 {% block content %}
-{% set titulos = {'crear':'Crear esta tarjeta virtual','revocar':'Revocar esta tarjeta','desbloqueo':'Solicitar el desbloqueo de esta tarjeta','alerta':'Confirmar esta alerta'} %}
-<h1>{{ titulos[op] }}</h1>
+<h1>{{ op.titulo }}</h1>
 <p class="ayuda">Revisa los datos. La operación se enviará a MKD Fintech solo al pulsar el botón de confirmar.</p>
-
+{% set o = op.objeto %}
 <div class="ficha">
   <dl>
-  {% if op == 'crear' %}
-    <dt>Tipo</dt><dd>{{ 'Un solo uso' if d.usage_type == 'SINGLE_USE' else 'Varios usos' }}</dd>
-    <dt>Límite</dt><dd>{{ d.limit|euros }} €</dd>
-    <dt>Caduca en</dt><dd>{{ d.days }} días</dd>
-    <dt>MCC permitido</dt><dd>{{ d.mcc or 'Cualquiera' }}</dd>
-  {% elif op in ('revocar', 'desbloqueo') %}
-    <dt>Tarjeta</dt><dd class="pan">{{ dato(objeto.masked_pan) }}</dd>
-    <dt>Tipo</dt><dd>{{ tipo_tarjeta(objeto) }}</dd>
-    <dt>Estado actual</dt><dd>{{ estado(objeto.status) }}</dd>
-    <dt>Límite</dt><dd>{% if objeto.credit_limit is not none %}{{ objeto.credit_limit|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</dd>
-    <dt>Disponible</dt><dd>{% if objeto.available_limit is not none %}{{ objeto.available_limit|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</dd>
-    <dt>Referencia</dt><dd>{{ objeto.id }}</dd>
+  {% if op.clave == 'crear' %}
+    <dt>Tipo</dt><dd>{{ 'Un solo uso' if op.un_solo_uso else 'Varios usos' }}</dd>
+    <dt>Límite</dt><dd>{{ op.datos.limit|euros }} €</dd>
+    <dt>Caduca en</dt><dd>{{ op.datos.days }} días</dd>
+    <dt>MCC permitido</dt><dd>{{ op.datos.mcc or 'Cualquiera' }}</dd>
+  {% elif op.clave == 'alerta' %}
+    <dt>Alerta</dt><dd><strong>{{ dato(o.titulo) }}</strong></dd>
+    <dt>Severidad</dt><dd>{{ estado(o.severidad) }}</dd>
+    <dt>Estado</dt><dd>{{ estado(o.estado) }}</dd>
+    <dt>Fecha</dt><dd>{{ o.fecha|fecha }}</dd>
+    <dt>Descripción</dt><dd>{{ dato(o.descripcion) }}</dd>
   {% else %}
-    <dt>Alerta</dt><dd><strong>{{ dato(objeto.title) }}</strong></dd>
-    <dt>Severidad</dt><dd>{{ estado(objeto.severity) }}</dd>
-    <dt>Estado</dt><dd>{{ estado(objeto.status) }}</dd>
-    <dt>Fecha</dt><dd>{{ objeto.created_at|fecha }}</dd>
-    <dt>Descripción</dt><dd>{{ dato(objeto.description) }}</dd>
+    <dt>Tarjeta</dt><dd class="pan">{{ dato(o.numero_enmascarado) }}</dd>
+    <dt>Tipo</dt><dd>{{ o.tipo_texto }}</dd>
+    <dt>Estado actual</dt><dd>{{ estado(o.estado) }}</dd>
+    <dt>Límite</dt><dd>{% if o.limite is not none %}{{ o.limite|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</dd>
+    <dt>Disponible</dt><dd>{% if o.disponible is not none %}{{ o.disponible|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</dd>
+    <dt>Referencia</dt><dd>{{ o.id }}</dd>
   {% endif %}
   </dl>
 </div>
 
-{% if op == 'revocar' %}<p class="ayuda">Una tarjeta revocada no se puede volver a utilizar.</p>{% endif %}
+{% if op.peligrosa %}<p class="ayuda">Una tarjeta revocada no se puede volver a utilizar.</p>{% endif %}
 
 <form method="post" action="{{ url_for('operacion_ejecutar') }}" style="max-width:640px">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% if op == 'desbloqueo' %}
+  {% if op.pide_motivo %}
   <label style="margin-bottom:1rem">Motivo de la solicitud (entre 3 y 280 caracteres)
     <textarea name="reason" minlength="3" maxlength="280" required></textarea></label>
   {% endif %}
   <div class="botones">
-    <button class="{{ 'btn-rojo' if op == 'revocar' else 'btn' }}">{{ {'crear':'Crear tarjeta','revocar':'Revocar tarjeta','desbloqueo':'Enviar solicitud','alerta':'Confirmar alerta'}[op] }}</button>
+    <button class="{{ 'btn-rojo' if op.peligrosa else 'btn' }}">{{ op.boton }}</button>
     <button class="btn-sec" formaction="{{ url_for('operacion_cancelar') }}" formnovalidate>Cancelar</button>
   </div>
 </form>

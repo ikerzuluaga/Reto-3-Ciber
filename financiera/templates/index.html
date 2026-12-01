@@ -22,7 +22,7 @@
 </style>
 
 <div class="saludo-fila">
-  <p class="saludo">Hola, {{ session.user.name or session.user.username }}</p>
+  <p class="saludo">Hola, {{ usuario_actual().nombre_visible }}</p>
   <div class="refresco">Datos obtenidos a las {{ obtenido }} <a class="btn-sec" href="{{ url_for('index') }}">Actualizar</a></div>
 </div>
 
@@ -34,11 +34,11 @@
 <section class="saldo" aria-label="Saldo">
   <p class="que">Saldo disponible</p>
   {% if ta and ta.principal %}
-    {% set lim = ta.principal.credit_limit|float(0) %}
-    {% set disp = ta.principal.available_limit|float(0) %}
-    <p class="cifra">{{ ta.principal.available_limit|euros }} <small>€</small></p>
+    {% set lim = ta.principal.limite|float(0) %}
+    {% set disp = ta.principal.disponible|float(0) %}
+    <p class="cifra">{{ ta.principal.disponible|euros }} <small>€</small></p>
     {% if lim > 0 %}<div class="barra-uso" aria-hidden="true"><span style="width:{{ (disp / lim * 100)|round(1) }}%"></span></div>{% endif %}
-    <p class="detalle">Tarjeta principal {{ ta.principal.masked_pan or '' }} · {{ estado(ta.principal.status) }} · límite {{ ta.principal.credit_limit|euros }} €</p>
+    <p class="detalle">Tarjeta principal {{ ta.principal.numero_enmascarado or '' }} · {{ estado(ta.principal.estado) }} · límite {{ ta.principal.limite|euros }} €</p>
   {% elif ta is none %}
     <p class="cifra na" style="font-size:1.2rem">No disponible ahora mismo</p>
   {% else %}
@@ -63,7 +63,7 @@
   {% if 'movimientos' in resumen %}
   <a class="acceso" href="{{ url_for('transactions') }}">{{ icono('movimientos') }}
     <span><strong>Movimientos</strong>
-    <span class="dato">{% if mv is none %}No disponible ahora mismo{% elif mv %}Último: {{ mv[0].created_at|fecha }}{% else %}Todavía no hay movimientos{% endif %}</span></span>
+    <span class="dato">{% if mv is none %}No disponible ahora mismo{% elif mv %}Último: {{ mv[0].fecha|fecha }}{% else %}Todavía no hay movimientos{% endif %}</span></span>
   </a>
   {% endif %}
 </div>
@@ -72,11 +72,11 @@
 <h2>Últimos movimientos</h2>
 <div class="tabla"><table>
   <tr><th>Fecha</th><th>Comercio</th><th class="num">Importe</th><th>Estado</th><th>Riesgo</th></tr>
-  {% for t in mv %}
+  {% for m in mv %}
   <tr>
-    <td class="fecha">{{ t.created_at|fecha }}</td><td>{{ dato(t.merchant_name) }}</td>
-    <td class="num">{% if t.amount is not none %}{{ t.amount|euros }} {{ t.currency or '' }}{% else %}<span class="na">No disponible</span>{% endif %}</td>
-    <td>{{ estado(t.status) }}</td><td>{{ estado(t.risk_level) }}</td>
+    <td class="fecha">{{ m.fecha|fecha }}</td><td>{{ dato(m.comercio) }}</td>
+    <td class="num">{% if m.importe is not none %}{{ m.importe|euros }} {{ m.moneda or '' }}{% else %}<span class="na">No disponible</span>{% endif %}</td>
+    <td>{{ estado(m.estado) }}</td><td>{{ estado(m.riesgo) }}</td>
   </tr>
   {% else %}<tr><td colspan="5" class="vacio">Todavía no hay movimientos.</td></tr>
   {% endfor %}

@@ -8,18 +8,18 @@
     <label>Estado <input name="status" value="{{ status }}" maxlength="30" placeholder="Todos"></label>
     <label>Riesgo <input name="risk_level" value="{{ risk }}" maxlength="30" placeholder="Todos"></label>
     <button class="btn">Filtrar</button>
-    {% if status or risk %}<a href="{{ url_for('transactions') }}">Quitar filtros</a>{% endif %}
+    {% if status or risk %}<a class="btn-sec" href="{{ url_for('transactions') }}">Quitar filtros</a>{% endif %}
   </div>
 </form>
 <div class="tabla"><table>
   <tr><th>Fecha</th><th>Comercio</th><th>País</th><th>MCC</th><th class="num">Importe</th><th>Estado</th><th>Riesgo</th></tr>
-  {% for t in txs %}
+  {% for m in movimientos %}
   <tr>
-    <td class="fecha">{{ t.created_at|fecha }}</td><td>{{ dato(t.merchant_name) }}</td>
-    <td>{{ dato(t.merchant_country) }}</td><td>{{ dato(t.mcc) }}</td>
-    <td class="num">{% if t.amount is not none %}{{ t.amount|euros }} {{ t.currency or '' }}{% else %}<span class="na">No disponible</span>{% endif %}</td>
-    <td>{{ estado(t.status) }}</td>
-    <td>{{ estado(t.risk_level) }}{% if t.risk_score is not none %} <span style="color:var(--tinta-2)">({{ t.risk_score }})</span>{% endif %}</td>
+    <td class="fecha">{{ m.fecha|fecha }}</td><td>{{ dato(m.comercio) }}</td>
+    <td>{{ dato(m.pais) }}</td><td>{{ dato(m.mcc) }}</td>
+    <td class="num">{% if m.importe is not none %}{{ m.importe|euros }} {{ m.moneda or '' }}{% else %}<span class="na">No disponible</span>{% endif %}</td>
+    <td>{{ estado(m.estado) }}</td>
+    <td>{{ estado(m.riesgo) }}{% if m.puntuacion_riesgo is not none %} <span class="tenue">({{ m.puntuacion_riesgo }})</span>{% endif %}</td>
   </tr>
   {% else %}<tr><td colspan="7" class="vacio">No hay movimientos{% if status or risk %} con estos filtros{% endif %}.</td></tr>
   {% endfor %}

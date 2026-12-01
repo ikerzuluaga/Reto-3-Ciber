@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "_macros.html" import estado, dato, cabecera, tipo_tarjeta with context %}
+{% from "_macros.html" import estado, dato, cabecera with context %}
 {% block title %}Tarjetas{% endblock %}
 {% block content %}
 {{ cabecera('Tarjetas', obtenido) }}
-{% set gestion = 'cards:write' in session.user.roles %}
+{% set gestion = usuario_actual().puede(Permiso.GESTIONAR_TARJETAS) %}
 {% if gestion %}
 <form class="panel" method="post" action="{{ url_for('op_crear') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -23,22 +23,22 @@
 {% endif %}
 <div class="tabla"><table>
   <tr><th>Tarjeta</th><th>Tipo</th><th>Estado</th><th class="num">Límite</th><th class="num">Disponible</th><th>Caduca</th>{% if gestion %}<th></th>{% endif %}</tr>
-  {% for c in cards %}
+  {% for t in tarjetas %}
   <tr>
-    <td class="pan">{{ dato(c.masked_pan) }}</td><td>{{ tipo_tarjeta(c) }}</td>
-    <td>{{ estado(c.status) }}</td>
-    <td class="num">{% if c.credit_limit is not none %}{{ c.credit_limit|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</td>
-    <td class="num">{% if c.available_limit is not none %}{{ c.available_limit|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</td>
-    <td class="fecha">{{ c.expires_at|fecha(true) }}</td>
+    <td class="pan">{{ dato(t.numero_enmascarado) }}</td><td>{{ t.tipo_texto }}</td>
+    <td>{{ estado(t.estado) }}</td>
+    <td class="num">{% if t.limite is not none %}{{ t.limite|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</td>
+    <td class="num">{% if t.disponible is not none %}{{ t.disponible|euros }} €{% else %}<span class="na">No disponible</span>{% endif %}</td>
+    <td class="fecha">{{ t.caduca|fecha(true) }}</td>
     {% if gestion %}
     <td class="num">
-      {% if not es_principal(c) and activa(c) %}
-      <form class="inline" method="post" action="{{ url_for('op_revocar', card_id=c.id) }}">
+      {% if t.revocable %}
+      <form class="inline" method="post" action="{{ url_for('op_revocar', card_id=t.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn-peligro">Revocar</button>
       </form>
-      {% elif es_principal(c) and not activa(c) %}
-      <form class="inline" method="post" action="{{ url_for('op_desbloqueo', card_id=c.id) }}">
+      {% elif t.desbloqueable %}
+      <form class="inline" method="post" action="{{ url_for('op_desbloqueo', card_id=t.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn-sec">Solicitar desbloqueo</button>
       </form>
@@ -49,5 +49,5 @@
   {% else %}<tr><td colspan="7" class="vacio">No hay tarjetas en MKD Fintech para este grupo.</td></tr>
   {% endfor %}
 </table></div>
-<p class="ayuda" style="margin-top:1rem">Los números de tarjeta se muestran siempre enmascarados.{% if gestion %} Antes de cualquier operación se pedirá confirmación y tu contraseña.{% endif %}</p>
+<p class="ayuda mt">Los números de tarjeta se muestran siempre enmascarados.{% if gestion %} Antes de cualquier operación se pedirá confirmación y tu contraseña.{% endif %}</p>
 {% endblock %}
