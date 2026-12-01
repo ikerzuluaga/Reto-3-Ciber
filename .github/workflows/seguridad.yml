@@ -1,0 +1,73 @@
+# Comprobaciones automáticas en cada push y pull request (DevSecOps).
+# Si alguna falla, el commit aparece con una ❌ en GitHub y hay que corregirlo antes de desplegar.
+name: Seguridad y tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Solo lectura: las comprobaciones no pueden modificar el repositorio.
+permissions:
+  contents: read
+
+jobs:
+
+  financiera:
+    name: Financiera · tests y análisis
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: financiera
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"          # La misma versión que la imagen Docker
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt -r requirements-dev.txt pip-audit
+      - name: Tests (pytest)
+        run: python -m pytest -q
+      - name: Errores de código (pyflakes)
+        run: python -m pyflakes .
+      - name: Análisis de seguridad del código (bandit)
+        run: python -m bandit -r . -x ./tests -q
+      - name: Dependencias con vulnerabilidades conocidas (pip-audit)
+        run: pip-audit -r requirements.txt
+
+  financiera-docker:
+    name: Financiera · la imagen Docker se construye
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir la imagen
+        run: docker build -t financiera:ci financiera
+
+  qualityhub:
+    name: QualityHub · sintaxis PHP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: php -l en el plugin y el script de carga
+        run: |
+          php --version
+          find calidad/qualityhub/wp-content/mu-plugins calidad/ejemplos-qualityhub -name '*.php' -print0 \
+            | xargs -0 -n1 php -l
+
+  secretos:
+    name: Secretos · gitleaks (todo el historial)
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.28.0"
+      GITLEAKS_SHA256: "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0                  # Historial completo, no solo el último commit
+      - name: Descargar gitleaks y comprobar su huella
+        run: |
+          curl -sSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks
+      - name: Buscar secretos
+        run: ./gitleaks git . --config .gitleaks.toml --redact --no-banner -v

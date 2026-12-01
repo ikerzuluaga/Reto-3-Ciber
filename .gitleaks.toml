@@ -1,0 +1,17 @@
+# Configuración de gitleaks (búsqueda de secretos en el repositorio y su historial).
+# Se usan todas las reglas por defecto y solo se excluyen falsos positivos revisados a mano:
+#   - php-jwt/README.md: clave RSA de ejemplo de la documentación de la librería.
+#   - akismet: comentario que documenta un parámetro llamado "key" (plugin ya retirado).
+#   - tema twentytwentyfive: la palabra "LinkedIn" en un enlace de ejemplo.
+# No añadir excepciones sin revisarlas antes: cada una debe quedar justificada aquí.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Falsos positivos revisados (código de terceros)"
+paths = [
+  '''calidad/qualityhub/wp-content/plugins/daggerhart-openid-connect-generic[^/]*/(daggerhart-openid-connect-generic/)?vendor/firebase/php-jwt/README\.md''',
+  '''calidad/qualityhub/wp-content/plugins/akismet/class\.akismet-rest-api\.php''',
+  '''calidad/qualityhub/wp-content/themes/twentytwentyfive/patterns/page-cv-bio\.php''',
+]

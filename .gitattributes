@@ -2,3 +2,20 @@
 *.sh text eol=lf
 Dockerfile text eol=lf
 *.yml text eol=lf
+
+# Binarios: Git no debe tocar sus saltos de línea (un PDF con CRLF añadido queda dañado)
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary
+*.mo binary
