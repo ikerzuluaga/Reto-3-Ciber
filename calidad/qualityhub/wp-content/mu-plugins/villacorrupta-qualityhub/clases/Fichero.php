@@ -71,11 +71,11 @@ class Fichero {
 		}
 
 		// 3. Tipo MIME real según el contenido (no el que dice el navegador).
-		//    Algunas versiones de libmagic ven un DOCX solo como ZIP: entonces decide ValidadorDocx.
+		//    Algunas versiones de libmagic ven un DOCX, XLSX u OpenDocument solo como ZIP: entonces decide su validador.
 		$mime_real = (string) ( new \finfo( FILEINFO_MIME_TYPE ) )->file( $this->ruta );
 		$aceptados = QHD_FORMATOS[ $this->extension ];
-		if ( 'docx' === $this->extension ) {
-			$aceptados[] = 'application/zip';
+		if ( 'pdf' !== $this->extension ) {
+			$aceptados[] = 'application/zip'; // Los formatos ofimáticos son zip; su validador decide.
 		}
 		if ( ! in_array( $mime_real, $aceptados, true ) ) {
 			return 'formato';
@@ -86,8 +86,18 @@ class Fichero {
 		return $this->validador()->comprobar( $this->ruta );
 	}
 
-	/** Validador adecuado para la extensión (polimorfismo: los dos cumplen la interfaz Validador). */
+	/** Validador de cada formato. Todos cumplen la interfaz Validador (polimorfismo). */
+	const VALIDADORES = array(
+		'pdf'  => ValidadorPdf::class,
+		'docx' => ValidadorDocx::class,
+		'xlsx' => ValidadorXlsx::class,
+		'odt'  => ValidadorOdt::class,
+		'ods'  => ValidadorOds::class,
+	);
+
+	/** Validador adecuado para la extensión. Fichero no necesita saber cuál es: solo llama a comprobar(). */
 	private function validador(): Validador {
-		return 'pdf' === $this->extension ? new ValidadorPdf() : new ValidadorDocx();
+		$clase = self::VALIDADORES[ $this->extension ];
+		return new $clase();
 	}
 }

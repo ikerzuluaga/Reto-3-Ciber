@@ -1,8 +1,13 @@
 <?php
 use Villacorrupta\QualityHub\Fichero;
 use Villacorrupta\QualityHub\Validador;
+use Villacorrupta\QualityHub\ValidadorComprimido;
 use Villacorrupta\QualityHub\ValidadorDocx;
+use Villacorrupta\QualityHub\ValidadorOdt;
+use Villacorrupta\QualityHub\ValidadorOds;
+use Villacorrupta\QualityHub\ValidadorOpenDocument;
 use Villacorrupta\QualityHub\ValidadorPdf;
+use Villacorrupta\QualityHub\ValidadorXlsx;
 
 /**
  * Validación de ficheros subidos. Los ficheros de prueba (buenos y maliciosos) se generan
@@ -49,6 +54,40 @@ class FicheroTest extends Prueba {
 		}
 		$zip->close();
 		return $ruta;
+	}
+
+	/** Zip con las entradas indicadas; "mimetype" se guarda sin comprimir y primero, como hace LibreOffice. */
+	private function zip( string $nombre, array $entradas ): string {
+		$ruta = $this->dir . '/' . $nombre;
+		$zip  = new ZipArchive();
+		$zip->open( $ruta, ZipArchive::CREATE | ZipArchive::OVERWRITE );
+		foreach ( $entradas as $entrada => $contenido ) {
+			$zip->addFromString( $entrada, $contenido );
+			if ( 'mimetype' === $entrada ) {
+				$zip->setCompressionName( 'mimetype', ZipArchive::CM_STORE );
+			}
+		}
+		$zip->close();
+		return $ruta;
+	}
+
+	/** XLSX mínimo; $tipo permite simular un .xlsm (macroEnabled). */
+	private function xlsx( string $nombre, array $extra = array(), string $tipo = 'spreadsheetml.sheet.main+xml' ): string {
+		return $this->zip( $nombre, array(
+			'[Content_Types].xml'      => '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.' . $tipo . '"/></Types>',
+			'_rels/.rels'              => '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>',
+			'xl/workbook.xml'          => '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>',
+			'xl/worksheets/sheet1.xml' => '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>',
+		) + $extra );
+	}
+
+	/** OpenDocument mínimo del tipo indicado (text o spreadsheet). */
+	private function opendocument( string $nombre, string $tipo, array $extra = array(), string $contenido = '<office:document-content/>' ): string {
+		return $this->zip( $nombre, array(
+			'mimetype'              => 'application/vnd.oasis.opendocument.' . $tipo,
+			'content.xml'           => '<?xml version="1.0"?>' . $contenido,
+			'META-INF/manifest.xml' => '<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>',
+		) + $extra );
 	}
 
 	private function error_de( string $ruta, ?string $nombre = null ): string {
@@ -116,6 +155,7 @@ class FicheroTest extends Prueba {
 	public function test_rechaza_docx_con_macros_u_objetos_incrustados(): void {
 		$casos = array(
 			'macros (vbaProject.bin)' => array( 'word/vbaProject.bin' => 'VBA' ),
+			'proyecto de macros con otra extensión' => array( 'word/vbaProject.xml' => 'VBA' ),
 			'objeto OLE incrustado'   => array( 'word/embeddings/oleObject1.bin' => 'OLE' ),
 			'hoja de Excel incrustada' => array( 'word/embeddings/Hoja1.xlsx' => 'PK' ),
 			'binario sin tipo'        => array( 'word/datos.bin' => 'BIN' ),
@@ -135,6 +175,70 @@ class FicheroTest extends Prueba {
 	public function test_rechaza_bomba_zip(): void {
 		// 60 MB de ceros comprimen a unos pocos KB: pasa el límite de subida, pero no el de descompresión.
 		$this->igual( 'contenido', $this->error_de( $this->docx( 'bomba.docx', array( 'word/relleno.xml' => str_repeat( '0', 60 * 1024 * 1024 ) ) ) ), 'bomba zip' );
+	}
+
+	/* ---------- XLSX, ODT y ODS ---------- */
+
+	public function test_acepta_xlsx_odt_y_ods_correctos(): void {
+		$casos = array(
+			'registro.xlsx' => array( $this->xlsx( 'registro.xlsx' ), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ),
+			'nota.odt'      => array( $this->opendocument( 'nota.odt', 'text' ), 'application/vnd.oasis.opendocument.text' ),
+			'hoja.ods'      => array( $this->opendocument( 'hoja.ods', 'spreadsheet' ), 'application/vnd.oasis.opendocument.spreadsheet' ),
+		);
+		foreach ( $casos as $nombre => list( $ruta, $mime ) ) {
+			$f = Fichero::desde_disco( $ruta, $nombre );
+			$this->igual( '', $f->error, "$nombre válido" );
+			$this->igual( $mime, $f->mime, "$nombre MIME guardado" );
+		}
+	}
+
+	public function test_rechaza_xlsx_con_macros_o_datos_externos(): void {
+		// Cada caso lleva UNA sola cosa peligrosa.
+		$casos = array(
+			'macros (vbaProject)'       => array( 'xl/vbaProject.xml' => 'VBA' ),
+			'objeto incrustado'         => array( 'xl/embeddings/Documento1.docx' => 'PK' ),
+			'control ActiveX'           => array( 'xl/activeX/activeX1.xml' => '<x/>' ),
+			'vínculo a otro libro'      => array( 'xl/externalLinks/externalLink1.xml' => '<externalLink/>' ),
+			'conexión a datos externos' => array( 'xl/connections.xml' => '<connections/>' ),
+			'consulta web'              => array( 'xl/queryTables/queryTable1.xml' => '<queryTable/>' ),
+		);
+		foreach ( $casos as $que => $extra ) {
+			$this->igual( 'activo', $this->error_de( $this->xlsx( 'malo.xlsx', $extra ) ), "XLSX con $que" );
+		}
+	}
+
+	public function test_rechaza_xlsm_disfrazado_de_xlsx(): void {
+		$this->igual( 'contenido', $this->error_de( $this->xlsx( 'macros.xlsx', array(), 'spreadsheetml.sheet.macroEnabled.main+xml' ) ), 'libro con macros renombrado a .xlsx' );
+		$this->igual( 'formato', $this->error_de( $this->xlsx( 'macros.xlsm' ) ), 'extensión .xlsm' );
+	}
+
+	public function test_rechaza_opendocument_con_macros_objetos_o_scripts(): void {
+		$casos = array(
+			'macros de LibreOffice Basic' => array( array( 'Basic/Standard/Module1.xml' => '<module/>' ), '<office:document-content/>' ),
+			'scripts'                     => array( array( 'Scripts/python/macro.py' => 'import os' ), '<office:document-content/>' ),
+			'objeto incrustado'           => array( array( 'Object 1/content.xml' => '<x/>' ), '<office:document-content/>' ),
+			'evento al abrir (macro antigua)' => array( array(), '<office:document-content><script:event-listener script:event-name="dom:load" xlink:href="macro:///Standard.Module1.Main"/></office:document-content>' ),
+			'enlace que ejecuta un script'    => array( array(), '<office:document-content><text:a xlink:href="vnd.sun.star.script:Standard.Module1.Main?language=Basic">Ver</text:a></office:document-content>' ),
+		);
+		foreach ( $casos as $que => list( $extra, $contenido ) ) {
+			$this->igual( 'activo', $this->error_de( $this->opendocument( 'malo.odt', 'text', $extra, $contenido ) ), "ODT con $que" );
+		}
+	}
+
+	public function test_rechaza_opendocument_de_otro_tipo_o_falso(): void {
+		// Primera barrera: el MIME real ya delata que es de otro tipo.
+		$this->igual( 'formato', $this->error_de( $this->opendocument( 'hoja.odt', 'spreadsheet' ) ), 'hoja de cálculo con extensión .odt' );
+		$this->igual( 'formato', $this->error_de( $this->opendocument( 'texto.ods', 'text' ) ), 'texto con extensión .ods' );
+		// Segunda barrera: aunque libmagic solo viera un zip, el validador lo rechaza por su entrada mimetype.
+		$this->igual( 'contenido', ( new ValidadorOdt() )->comprobar( $this->opendocument( 'hoja2.odt', 'spreadsheet' ) ), 'ValidadorOdt con una hoja de cálculo' );
+		$this->igual( 'contenido', ( new ValidadorOds() )->comprobar( $this->opendocument( 'texto2.ods', 'text' ) ), 'ValidadorOds con un texto' );
+		$this->igual( 'contenido', ( new ValidadorOdt() )->comprobar( $this->zip( 'sin_mimetype.odt', array( 'content.xml' => '<x/>', 'META-INF/manifest.xml' => '<m/>' ) ) ), 'sin entrada mimetype' );
+		$this->igual( 'contenido', $this->error_de( $this->zip( 'cualquiera.ods', array( 'datos.txt' => 'hola' ) ) ), 'zip cualquiera con extensión .ods' );
+	}
+
+	public function test_ejecutables_prohibidos_en_cualquier_formato_comprimido(): void {
+		$this->igual( 'activo', $this->error_de( $this->xlsx( 'a.xlsx', array( 'xl/media/setup.exe' => 'MZ' ) ) ), 'ejecutable dentro de un XLSX' );
+		$this->igual( 'activo', $this->error_de( $this->opendocument( 'a.ods', 'spreadsheet', array( 'Pictures/payload.js' => 'x' ) ) ), 'script dentro de un ODS' );
 	}
 
 	/* ---------- Tamaño y ausencia ---------- */
@@ -161,9 +265,15 @@ class FicheroTest extends Prueba {
 	/* ---------- Polimorfismo ---------- */
 
 	public function test_los_validadores_cumplen_la_misma_interfaz(): void {
-		foreach ( array( new ValidadorPdf(), new ValidadorDocx() ) as $validador ) {
+		foreach ( array( new ValidadorPdf(), new ValidadorDocx(), new ValidadorXlsx(), new ValidadorOdt(), new ValidadorOds() ) as $validador ) {
 			$this->cierto( $validador instanceof Validador, get_class( $validador ) . ' implementa Validador' );
 		}
+		// Herencia: los formatos comprimidos comparten la clase madre, y ODT/ODS la de OpenDocument.
+		foreach ( array( new ValidadorDocx(), new ValidadorXlsx(), new ValidadorOdt(), new ValidadorOds() ) as $validador ) {
+			$this->cierto( $validador instanceof ValidadorComprimido, get_class( $validador ) . ' hereda de ValidadorComprimido' );
+		}
+		$this->cierto( new ValidadorOdt() instanceof ValidadorOpenDocument && new ValidadorOds() instanceof ValidadorOpenDocument, 'ODT y ODS heredan de ValidadorOpenDocument' );
+		$this->cierto( ! ( new ValidadorPdf() instanceof ValidadorComprimido ), 'el PDF no es un formato comprimido' );
 		$this->igual( '', ( new ValidadorPdf() )->comprobar( $this->fichero( 'a.pdf', $this->pdf() ) ), 'ValidadorPdf directo' );
 		$this->igual( 'contenido', ( new ValidadorDocx() )->comprobar( $this->fichero( 'a.docx', 'no es un zip' ) ), 'ValidadorDocx con algo que no es zip' );
 	}

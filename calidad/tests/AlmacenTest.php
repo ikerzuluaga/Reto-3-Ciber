@@ -7,7 +7,9 @@ class AlmacenTest extends Prueba {
 	public function test_acepta_nombres_generados_por_el_plugin(): void {
 		$nombre = bin2hex( random_bytes( 16 ) ) . '.pdf';
 		$this->igual( rtrim( QHD_ALMACEN, '/' ) . '/' . $nombre, Almacen::ruta( $nombre ), 'nombre PDF generado' );
-		$this->cierto( null !== Almacen::ruta( str_repeat( 'a', 32 ) . '.docx' ), 'nombre DOCX generado' );
+		foreach ( array( 'docx', 'xlsx', 'odt', 'ods' ) as $ext ) {
+			$this->cierto( null !== Almacen::ruta( str_repeat( 'a', 32 ) . '.' . $ext ), "nombre $ext generado" );
+		}
 	}
 
 	public function test_rechaza_recorrido_de_directorios_y_otros_nombres(): void {
@@ -16,6 +18,8 @@ class AlmacenTest extends Prueba {
 			'../' . str_repeat( 'a', 32 ) . '.pdf',
 			str_repeat( 'a', 32 ) . '.php',
 			str_repeat( 'a', 32 ) . '.pdf.php',
+			str_repeat( 'a', 32 ) . '.xlsm',
+			str_repeat( 'a', 32 ) . '.docm',
 			str_repeat( 'A', 32 ) . '.pdf',
 			str_repeat( 'a', 31 ) . '.pdf',
 			str_repeat( 'g', 32 ) . '.pdf',

@@ -16,7 +16,7 @@ class Mensajes {
 		'permisos'      => array( 'ok', 'Permisos del usuario actualizados.' ),
 		'sin_fichero'   => array( 'error', 'No se ha recibido ningún fichero.' ),
 		'tamano'        => array( 'error', 'El fichero supera el tamaño máximo de 10 MB o está vacío.' ),
-		'formato'       => array( 'error', 'Formato no permitido. Solo se aceptan PDF y Word (.docx).' ),
+		'formato'       => array( 'error', 'Formato no permitido. Solo se aceptan ' . QHD_FORMATOS_TEXTO . '.' ),
 		'contenido'     => array( 'error', 'El fichero está dañado o su contenido no corresponde a su formato.' ),
 		'activo'        => array( 'error', 'El fichero contiene contenido activo (macros, scripts u objetos incrustados) y se ha rechazado.' ),
 		'datos'         => array( 'error', 'Revisa los datos del formulario: hay campos vacíos o no válidos.' ),

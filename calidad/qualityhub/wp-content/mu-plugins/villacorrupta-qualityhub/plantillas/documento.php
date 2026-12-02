@@ -71,9 +71,9 @@ $puede_descargar = $usuario->puede( 'descargar' );
 					<input type="hidden" name="id" value="<?php echo (int) $documento->id; ?>">
 					<?php wp_nonce_field( 'qhd_revisar_' . $documento->id ); ?>
 					<div class="campo">
-						<label for="qhd-rev">Fichero (PDF o .docx, máx. 10 MB)</label>
-						<input id="qhd-rev" type="file" name="fichero" accept=".pdf,.docx" required>
-						<p class="ayuda">La revisión anterior se conserva.</p>
+						<label for="qhd-rev">Fichero (máx. 10 MB)</label>
+						<input id="qhd-rev" type="file" name="fichero" accept="<?php echo esc_attr( '.' . implode( ',.', array_keys( QHD_FORMATOS ) ) ); ?>" required>
+						<p class="ayuda"><?php echo esc_html( QHD_FORMATOS_TEXTO ); ?>. La revisión anterior se conserva.</p>
 					</div>
 					<button class="btn">Guardar revisión</button>
 				</form>

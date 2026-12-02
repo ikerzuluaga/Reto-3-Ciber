@@ -33,8 +33,8 @@ defined( 'ABSPATH' ) || exit;
 	</div>
 	<div class="campo">
 		<label for="qhd-fichero">Fichero</label>
-		<input id="qhd-fichero" type="file" name="fichero" accept=".pdf,.docx" required>
-		<p class="ayuda">PDF o Word (.docx), máximo 10 MB. Se rechazan ficheros con macros, scripts u objetos incrustados.</p>
+		<input id="qhd-fichero" type="file" name="fichero" accept="<?php echo esc_attr( '.' . implode( ',.', array_keys( QHD_FORMATOS ) ) ); ?>" required>
+		<p class="ayuda"><?php echo esc_html( QHD_FORMATOS_TEXTO ); ?>, máximo 10 MB. Se rechazan ficheros con macros, scripts, objetos incrustados o vínculos externos.</p>
 	</div>
 	<button class="btn">Subir documento</button>
 </form>

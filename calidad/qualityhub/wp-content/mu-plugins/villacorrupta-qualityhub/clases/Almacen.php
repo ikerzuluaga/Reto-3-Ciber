@@ -29,7 +29,8 @@ class Almacen {
 
 	/** Ruta de un fichero del almacén. Solo admite nombres generados por el plugin. */
 	public static function ruta( string $fichero ): ?string {
-		if ( ! preg_match( '/^[a-f0-9]{32}\.(pdf|docx)\z/', $fichero ) ) {
+		$formatos = implode( '|', array_keys( QHD_FORMATOS ) );
+		if ( ! preg_match( '/^[a-f0-9]{32}\.(' . $formatos . ')\z/', $fichero ) ) {
 			return null;
 		}
 		return rtrim( QHD_ALMACEN, '/' ) . '/' . $fichero;

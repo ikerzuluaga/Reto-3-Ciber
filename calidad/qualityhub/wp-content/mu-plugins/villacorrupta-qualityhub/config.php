@@ -17,11 +17,18 @@ if ( ! defined( 'QHD_ALMACEN' ) ) {
 // Tamaño máximo de subida: 10 MB.
 define( 'QHD_TAMANO_MAX', 10 * 1024 * 1024 );
 
-// Formatos permitidos: extensión => tipos MIME reales aceptados.
+// Formatos permitidos: extensión => tipos MIME reales aceptados (el primero es el que se envía al descargar).
+// Son los que nombra la especificación. Cada uno tiene su validador (ver Fichero::VALIDADORES).
 const QHD_FORMATOS = array(
 	'pdf'  => array( 'application/pdf' ),
 	'docx' => array( 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ),
+	'xlsx' => array( 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ),
+	'odt'  => array( 'application/vnd.oasis.opendocument.text' ),
+	'ods'  => array( 'application/vnd.oasis.opendocument.spreadsheet' ),
 );
+
+// Texto para la interfaz con los formatos permitidos.
+const QHD_FORMATOS_TEXTO = 'PDF, Word (.docx), Excel (.xlsx) y OpenDocument (.odt, .ods)';
 
 // Ámbitos (áreas a las que pertenece cada documento). Lista fija: se cambia aquí.
 const QHD_AMBITOS = array(
