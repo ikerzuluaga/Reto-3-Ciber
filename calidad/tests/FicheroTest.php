@@ -94,6 +94,15 @@ class FicheroTest extends Prueba {
 		return Fichero::desde_disco( $ruta, $nombre ?? basename( $ruta ) )->error;
 	}
 
+	/**
+	 * Comprueba que el fichero se rechaza en la barrera del MIME ('formato') o en la del validador ('contenido').
+	 * Cuál de las dos lo para depende de la versión de libmagic de cada máquina; lo importante es que no pasa.
+	 */
+	private function rechazado_por_tipo( string $ruta, string $que ): void {
+		$error = $this->error_de( $ruta );
+		$this->cierto( in_array( $error, array( 'formato', 'contenido' ), true ), "$que: rechazado (se obtuvo '$error')" );
+	}
+
 	/* ---------- Ficheros correctos ---------- */
 
 	public function test_acepta_un_pdf_correcto(): void {
@@ -169,7 +178,10 @@ class FicheroTest extends Prueba {
 	}
 
 	public function test_rechaza_zip_que_no_es_un_documento_word(): void {
-		$this->igual( 'contenido', $this->error_de( $this->docx( 'falso.docx', array( 'datos.txt' => 'hola' ), false ) ), 'zip cualquiera renombrado a .docx' );
+		$falso = $this->docx( 'falso.docx', array( 'datos.txt' => 'hola' ), false );
+		$this->rechazado_por_tipo( $falso, 'zip cualquiera renombrado a .docx' );
+		// El validador de Word, por sí solo, siempre lo rechaza (no depende de libmagic).
+		$this->igual( 'contenido', ( new ValidadorDocx() )->comprobar( $falso ), 'ValidadorDocx con un zip que no es Word' );
 	}
 
 	public function test_rechaza_bomba_zip(): void {
@@ -208,7 +220,9 @@ class FicheroTest extends Prueba {
 	}
 
 	public function test_rechaza_xlsm_disfrazado_de_xlsx(): void {
-		$this->igual( 'contenido', $this->error_de( $this->xlsx( 'macros.xlsx', array(), 'spreadsheetml.sheet.macroEnabled.main+xml' ) ), 'libro con macros renombrado a .xlsx' );
+		$xlsm = $this->xlsx( 'macros.xlsx', array(), 'spreadsheetml.sheet.macroEnabled.main+xml' );
+		$this->rechazado_por_tipo( $xlsm, 'libro con macros renombrado a .xlsx' );
+		$this->igual( 'contenido', ( new ValidadorXlsx() )->comprobar( $xlsm ), 'ValidadorXlsx con un libro con macros' );
 		$this->igual( 'formato', $this->error_de( $this->xlsx( 'macros.xlsm' ) ), 'extensión .xlsm' );
 	}
 
@@ -226,14 +240,15 @@ class FicheroTest extends Prueba {
 	}
 
 	public function test_rechaza_opendocument_de_otro_tipo_o_falso(): void {
-		// Primera barrera: el MIME real ya delata que es de otro tipo.
-		$this->igual( 'formato', $this->error_de( $this->opendocument( 'hoja.odt', 'spreadsheet' ) ), 'hoja de cálculo con extensión .odt' );
-		$this->igual( 'formato', $this->error_de( $this->opendocument( 'texto.ods', 'text' ) ), 'texto con extensión .ods' );
+		// Se rechaza por el MIME real o por el validador (según la versión de libmagic).
+		$this->rechazado_por_tipo( $this->opendocument( 'hoja.odt', 'spreadsheet' ), 'hoja de cálculo con extensión .odt' );
+		$this->rechazado_por_tipo( $this->opendocument( 'texto.ods', 'text' ), 'texto con extensión .ods' );
 		// Segunda barrera: aunque libmagic solo viera un zip, el validador lo rechaza por su entrada mimetype.
 		$this->igual( 'contenido', ( new ValidadorOdt() )->comprobar( $this->opendocument( 'hoja2.odt', 'spreadsheet' ) ), 'ValidadorOdt con una hoja de cálculo' );
 		$this->igual( 'contenido', ( new ValidadorOds() )->comprobar( $this->opendocument( 'texto2.ods', 'text' ) ), 'ValidadorOds con un texto' );
 		$this->igual( 'contenido', ( new ValidadorOdt() )->comprobar( $this->zip( 'sin_mimetype.odt', array( 'content.xml' => '<x/>', 'META-INF/manifest.xml' => '<m/>' ) ) ), 'sin entrada mimetype' );
-		$this->igual( 'contenido', $this->error_de( $this->zip( 'cualquiera.ods', array( 'datos.txt' => 'hola' ) ) ), 'zip cualquiera con extensión .ods' );
+		$this->rechazado_por_tipo( $this->zip( 'cualquiera.ods', array( 'datos.txt' => 'hola' ) ), 'zip cualquiera con extensión .ods' );
+		$this->igual( 'contenido', ( new ValidadorOds() )->comprobar( $this->zip( 'cualquiera2.ods', array( 'datos.txt' => 'hola' ) ) ), 'ValidadorOds con un zip cualquiera' );
 	}
 
 	public function test_ejecutables_prohibidos_en_cualquier_formato_comprimido(): void {
