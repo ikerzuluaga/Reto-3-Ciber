@@ -1,13 +1,21 @@
+# Cabeceras de seguridad por defecto. nginx solo las añade si la aplicación no ha puesto ya la suya
+# (las páginas de QualityHub envían versiones más estrictas): así no llegan duplicadas ni contradictorias.
+# Un valor vacío hace que add_header no envíe la cabecera.
+map $upstream_http_x_frame_options          $qh_xfo     { ""  "SAMEORIGIN";                       default ""; }
+map $upstream_http_x_content_type_options   $qh_nosniff { ""  "nosniff";                          default ""; }
+map $upstream_http_referrer_policy          $qh_ref     { ""  "strict-origin-when-cross-origin";  default ""; }
+map $upstream_http_content_security_policy  $qh_csp     { ""  "frame-ancestors 'self'";           default ""; }
+
 server {
     listen 8080 ssl;
     listen [::]:8080 ssl;
     server_name 10.11.0.80;
 
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Content-Security-Policy "frame-ancestors 'self';" always;
+    add_header X-Frame-Options $qh_xfo always;
+    add_header X-Content-Type-Options $qh_nosniff always;
+    add_header Referrer-Policy $qh_ref always;
+    add_header Content-Security-Policy $qh_csp always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
     ssl_certificate /etc/ssl/lab-ca/server.crt;
