@@ -24,7 +24,8 @@ class Pantallas {
 				wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect -- URL del proveedor de identidad configurado.
 				exit;
 			}
-			auth_redirect();
+			// Sin el plugin OpenID Connect no se manda a nadie al login local (su URL es secreta).
+			Pagina::error( 503, 'Inicio de sesión no disponible', 'El inicio de sesión corporativo no está disponible en este momento. Inténtalo más tarde.' );
 		}
 		if ( ! $this->usuario->tiene_acceso() && ! current_user_can( 'manage_options' ) ) {
 			Acceso::denegar( 'sin_perfil' );

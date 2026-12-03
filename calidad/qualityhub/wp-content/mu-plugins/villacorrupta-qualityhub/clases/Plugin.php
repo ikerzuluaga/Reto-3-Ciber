@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 class Plugin {
 
 	/** Acciones de formularios y descargas (admin-post.php?action=qhd_...). */
-	const ACCIONES = array( 'subir', 'revisar', 'eliminar', 'descargar', 'permisos' );
+	const ACCIONES = array( 'subir', 'revisar', 'eliminar', 'descargar', 'permisos', 'salir' );
 
 	public static function iniciar(): void {
 		// Tablas propias y protección del almacén.

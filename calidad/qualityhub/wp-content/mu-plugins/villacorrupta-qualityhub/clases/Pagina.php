@@ -67,13 +67,26 @@ class Pagina {
 	/** Cabeceras de seguridad de la aplicación. */
 	private static function cabeceras( string $css ): void {
 		$huella = base64_encode( hash( 'sha256', $css, true ) );
+		// El cierre de sesión es un formulario que termina en Keycloak: se autoriza su origen.
+		$destinos = trim( "'self' " . self::origen_keycloak() );
 		nocache_headers();
 		header( 'Cache-Control: no-store, private' );
-		header( "Content-Security-Policy: default-src 'none'; style-src 'sha256-$huella'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" );
+		header( "Content-Security-Policy: default-src 'none'; style-src 'sha256-$huella'; img-src 'self' data:; form-action $destinos; frame-ancestors 'none'; base-uri 'none'" );
 		header( 'X-Frame-Options: DENY' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( 'Referrer-Policy: same-origin' );
 		header( 'Content-Type: text/html; charset=utf-8' );
+	}
+
+	/** Origen (https://host:puerto) de Keycloak, sacado de la configuración del plugin OpenID Connect. */
+	private static function origen_keycloak(): string {
+		$ajustes = get_option( 'openid_connect_generic_settings', array() );
+		$url     = is_array( $ajustes ) ? (string) ( $ajustes['endpoint_end_session'] ?? '' ) : '';
+		$partes  = wp_parse_url( $url );
+		if ( empty( $partes['scheme'] ) || empty( $partes['host'] ) || 'https' !== $partes['scheme'] ) {
+			return '';
+		}
+		return 'https://' . $partes['host'] . ( isset( $partes['port'] ) ? ':' . (int) $partes['port'] : '' );
 	}
 
 	/* ---------- Utilidades para pantallas y acciones ---------- */

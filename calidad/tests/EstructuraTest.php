@@ -62,6 +62,15 @@ class EstructuraTest extends Prueba {
 		}
 	}
 
+	public function test_no_se_usa_la_url_del_login_local(): void {
+		// WPS Hide Login reescribe las URL de wp-login.php con la ruta secreta del login local:
+		// si el plugin las pintara (p. ej. en "Cerrar sesión"), la ruta quedaría a la vista de todos.
+		foreach ( $this->ficheros_php() as $f ) {
+			$codigo = preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', file_get_contents( $f ) ); // sin comentarios
+			$this->cierto( ! preg_match( '/\b(wp_logout_url|wp_login_url|wp_lostpassword_url|wp_registration_url|auth_redirect)\s*\(/', $codigo, $m ), $this->relativo( $f ) . ' no usa la URL del login local' . ( $m ? ' (usa ' . $m[1] . ')' : '' ) );
+		}
+	}
+
 	public function test_la_hoja_de_estilos_no_tiene_estilos_en_linea_en_las_plantillas(): void {
 		// La CSP solo autoriza la hoja de estilos por su huella: un style="" no se aplicaría.
 		foreach ( glob( QHD_DIR . 'plantillas/*.php' ) as $f ) {

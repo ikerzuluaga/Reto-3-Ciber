@@ -133,6 +133,26 @@ class Acciones {
 		Pagina::volver( 'usuarios', 'permisos' );
 	}
 
+	/**
+	 * Cerrar sesión. Formulario POST con nonce desde la cabecera.
+	 *
+	 * No se usa wp_logout_url(): esa dirección pasa por wp-login.php y el plugin WPS Hide Login
+	 * la reescribe con la URL oculta del login, que quedaría a la vista de todos los usuarios.
+	 * Aquí se cierra la sesión de WordPress y se pide al plugin OpenID Connect (filtro
+	 * logout_redirect) la dirección de cierre de sesión de Keycloak, para terminar también el SSO.
+	 */
+	public function salir(): void {
+		check_admin_referer( 'qhd_salir' );
+		$user = wp_get_current_user();
+		if ( $user->exists() ) {
+			Registro::apuntar( 'cierre_sesion' );
+		}
+		wp_logout();
+		$destino = apply_filters( 'logout_redirect', home_url( '/' ), home_url( '/' ), $user );
+		wp_safe_redirect( $destino ? $destino : home_url( '/' ) );
+		exit;
+	}
+
 	/* ---------- Ayudas ---------- */
 
 	private function exigir( string $accion, ?int $documento_id = null ): void {

@@ -19,6 +19,7 @@ class Registro {
 		'subida_rechazada'  => 'Subida rechazada',
 		'denegado'          => 'Acceso denegado',
 		'acceso_sin_perfil' => 'Acceso sin perfil',
+		'cierre_sesion'     => 'Cierre de sesión',
 	);
 
 	/** Apunta una operación del usuario con sesión iniciada. */

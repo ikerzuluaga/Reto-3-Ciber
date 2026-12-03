@@ -29,7 +29,11 @@ $perfil = $usuario->perfil_efectivo();
 		</nav>
 		<div class="quien">
 			<a class="yo" href="<?php echo esc_url( Pagina::url( 'acceso' ) ); ?>" title="Mi acceso"<?php echo 'acceso' === $activa ? ' aria-current="page"' : ''; ?>><strong><?php echo esc_html( $wp_user->display_name ); ?></strong><?php echo $perfil ? ' · ' . esc_html( Perfiles::nombre( $perfil ) ) : ''; ?></a>
-			<a class="salir" href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>">Cerrar sesión</a>
+			<form class="salir-form" method="post" action="<?php echo esc_url( Pagina::url_formulario() ); ?>">
+				<input type="hidden" name="action" value="qhd_salir">
+				<?php wp_nonce_field( 'qhd_salir' ); ?>
+				<button class="salir">Cerrar sesión</button>
+			</form>
 		</div>
 		<?php endif; ?>
 	</div>
