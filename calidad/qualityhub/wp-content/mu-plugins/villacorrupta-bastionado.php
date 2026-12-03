@@ -32,3 +32,6 @@ add_filter( 'style_loader_src', 'villacorrupta_quitar_version' );
 add_filter( 'auth_cookie_expiration', function () {
 	return 8 * HOUR_IN_SECONDS;
 } );
+
+// No delatar WordPress en las redirecciones (cabecera X-Redirect-By: WordPress)
+add_filter( 'x_redirect_by', '__return_false' );

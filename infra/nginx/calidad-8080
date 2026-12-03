@@ -23,6 +23,12 @@ server {
     ssl_protocols TLSv1.2 TLSv1.3;
     client_max_body_size 12m;
 
+    # wp-cron.php no se puede lanzar desde fuera: cada visita ejecutaría las tareas programadas y
+    # serviría para sobrecargar la máquina. Lo lanza la propia VM2 con un cron del sistema.
+    location = /wp-cron.php {
+        return 403;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:18080;
         proxy_set_header Host $host:8080;

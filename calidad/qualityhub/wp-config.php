@@ -95,6 +95,8 @@ define( 'WP_DEBUG', false );
 
 define( 'DISALLOW_FILE_EDIT', true );
 define( 'DISALLOW_FILE_MODS', true );
+/* Las tareas programadas no se lanzan con las visitas: las ejecuta un cron del sistema en la VM2 (wp-cron.php está bloqueado en nginx). */
+define( 'DISABLE_WP_CRON', true );
 /* That's all, stop editing! Happy publishing. */
 
 /** Absolute path to the WordPress directory. */
