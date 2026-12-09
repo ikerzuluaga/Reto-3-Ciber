@@ -19,7 +19,7 @@ class Config:
     mkd_client_id: str
     mkd_client_secret: str
     cookie_segura: bool = True
-    inactividad_max: int = 15 * 60     # segundos sin actividad antes de cerrar la sesión
+    inactividad_max: int = 5 * 60     # segundos sin actividad antes de cerrar la sesión
     reauth_validez: int = 5 * 60       # segundos que vale la contraseña reintroducida para operar
     zona: ZoneInfo = ZoneInfo("Europe/Madrid")
 
