@@ -194,8 +194,8 @@ def sesion_activa():
         auditoria.evento("SESION_CADUCADA user=%s", session["user"].get("username"))
         session.clear()
         return render_template("aviso.html", titulo="Tu sesión ha caducado",
-                               texto="Por seguridad, la sesión se cierra tras 15 minutos sin actividad.",
-                               accion=url_for("login"), accion_texto="Volver a iniciar sesión"), 401
+                               texto=f"Por seguridad, la sesión se cierra tras {config.inactividad_max // 60} minutos sin actividad.",
+                               accion=url_for("login", motivo="caducada"), accion_texto="Volver a iniciar sesión"), 401
     session["visto"] = time.time()
     return None
 
@@ -225,8 +225,10 @@ def cabeceras_seguridad(resp):
 # --- Login / reautenticación / logout -----------------------------------------
 @app.route("/login")
 def login():
+    # Tras una sesión caducada se vuelve a pedir la contraseña aunque la sesión de Keycloak siga activa.
+    if request.args.get("motivo") == "caducada":
+        return oauth.keycloak.authorize_redirect(url_for("callback", _external=True), prompt="login")
     return oauth.keycloak.authorize_redirect(url_for("callback", _external=True))
-
 
 @app.route("/reautenticar")
 @login_requerido
