@@ -1,6 +1,6 @@
 <?php
 /**
- * Listado de documentos. Variables: $filtros, $documentos (Documento[]), $usuario.
+ * Listado de documentos. Variables: $filtros, $documentos (Documento[]), $ambitos (ámbitos del usuario), $usuario.
  */
 namespace Villacorrupta\QualityHub;
 
@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 		<h1>Documentos</h1>
 		<p class="sub">Documentación del sistema de gestión de la calidad. Siempre se descarga la revisión vigente salvo que elijas otra.</p>
 	</div>
-	<?php if ( $usuario->puede( 'subir' ) ) : ?>
+	<?php if ( $usuario->puede( 'subir' ) && $ambitos ) : ?>
 		<a class="btn" href="<?php echo esc_url( Pagina::url( 'subir' ) ); ?>">Subir documento</a>
 	<?php endif; ?>
 </div>
@@ -20,9 +20,9 @@ defined( 'ABSPATH' ) || exit;
 <form class="filtros" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>" role="search">
 	<input type="hidden" name="vista" value="documentos">
 	<select name="ambito" aria-label="Ámbito">
-		<option value="">Todos los ámbitos</option>
-		<?php foreach ( QHD_AMBITOS as $clave => $nombre ) : ?>
-			<option value="<?php echo esc_attr( $clave ); ?>" <?php selected( $filtros['ambito'], $clave ); ?>><?php echo esc_html( $nombre ); ?></option>
+		<option value="">Todos mis ámbitos</option>
+		<?php foreach ( $ambitos as $clave ) : ?>
+			<option value="<?php echo esc_attr( $clave ); ?>" <?php selected( $filtros['ambito'], $clave ); ?>><?php echo esc_html( QHD_AMBITOS[ $clave ] ); ?></option>
 		<?php endforeach; ?>
 	</select>
 	<select name="tipo" aria-label="Tipo">
@@ -39,7 +39,7 @@ defined( 'ABSPATH' ) || exit;
 	<thead><tr><th>Código</th><th>Documento</th><th>Ámbito</th><th>Responsable</th><th>Revisión</th><th>Actualizado</th></tr></thead>
 	<tbody>
 	<?php if ( ! $documentos ) : ?>
-		<tr><td class="vacia" colspan="6">No hay documentos con estos filtros.</td></tr>
+		<tr><td class="vacia" colspan="6"><?php echo $ambitos ? 'No hay documentos con estos filtros.' : 'No tienes ningún ámbito asignado. Pídelo al Responsable de Calidad.'; ?></td></tr>
 	<?php endif; ?>
 	<?php foreach ( $documentos as $d ) : ?>
 		<tr>

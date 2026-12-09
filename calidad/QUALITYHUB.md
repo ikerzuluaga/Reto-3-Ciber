@@ -20,8 +20,8 @@ villacorrupta-qualityhub/
 |---|---|
 | `Plugin` | Engancha cada clase a WordPress (hooks). Es el índice del plugin. |
 | `BaseDatos` | Nombres de las tablas `qhd_*` y su creación/actualización. |
-| `Usuario` | Ficha de un usuario: techo, perfil, acceso. `$usuario->puede('subir')` decide los permisos. Sincroniza el perfil al entrar por Keycloak. |
-| `Perfiles` | Reglas de los perfiles: matriz de permisos, techo desde los roles del token, límite al techo. |
+| `Usuario` | Ficha de un usuario: techo, perfil, ámbitos y acceso. `$usuario->puede('subir')` decide los permisos y `$usuario->puede_en('revisar', $ambito)` los limita a sus ámbitos. Sincroniza el perfil al entrar por Keycloak. |
+| `Perfiles` | Reglas de los perfiles: matriz de permisos, techo desde los roles del token, límite al techo y ámbitos de cada perfil. |
 | `Acceso` | Control de acceso general: panel de WordPress, API REST, respuesta 403 y avisos. |
 | `Documento` | Un documento: alta, listado con filtros, nuevas revisiones, eliminación. |
 | `Revision` | Una versión del fichero de un documento: guardado, huella, descarga. |
@@ -41,14 +41,30 @@ villacorrupta-qualityhub/
 ## Flujo de una petición
 
 - **Ver una pantalla** (`/?vista=documento&id=3`): `Plugin` → `Pantallas::atender()` → `Pantallas::documento()`
-  comprueba `$usuario->puede('ver')`, carga el `Documento` y sus `Revision`, y `Pagina::mostrar()`
+  comprueba `$usuario->puede('ver')` y que el documento sea de uno de sus ámbitos, carga el `Documento` y sus `Revision`, y `Pagina::mostrar()`
   pinta `plantillas/documento.php`.
 - **Enviar un formulario** (`admin-post.php?action=qhd_revisar`): `Plugin` → `Acciones::revisar()`
-  comprueba nonce y permiso, crea un `Fichero` desde la subida, lo valida con su `Validador`,
+  comprueba nonce, permiso y ámbito del documento, crea un `Fichero` desde la subida, lo valida con su `Validador`,
   `Documento::anadir_revision()` lo guarda en el `Almacen`, se apunta en el `Registro` y se vuelve
   a la ficha con un mensaje.
 
-La base de datos no cambia respecto a la versión anterior (mismas tablas y columnas).
+## Ámbitos de acceso
+
+Cada documento pertenece a un ámbito (Calidad, Financiera o Administración, en `QHD_AMBITOS`). El Responsable
+de Calidad asigna a cada usuario sus ámbitos de acceso en la pantalla **Usuarios**:
+
+| Perfil | Qué hace con los ámbitos |
+|---|---|
+| Usuario | Consulta y descarga solo los documentos de sus ámbitos |
+| Responsable | Consulta, sube y añade revisiones solo en sus ámbitos |
+| Responsable de Calidad | Trabaja con todos los ámbitos, sin necesidad de asignarlos |
+| Administrador técnico | Sin acceso a documentos |
+
+Un usuario nuevo no tiene ámbitos hasta que se le asignan (mínimo privilegio). El listado, la ficha, la descarga,
+la subida y las revisiones lo comprueban en el servidor: fuera de su ámbito se responde 403 y se apunta en el
+registro (`denegado`, motivo `fuera_de_ambito`). Los cambios de ámbitos quedan en el registro con el antes y el después.
+
+Los ámbitos de cada usuario se guardan en la columna `ambitos` de `qhd_usuarios` (ya existía; no hay cambios de tablas).
 
 ## Carga de ejemplos
 
@@ -69,6 +85,7 @@ carpeta temporal durante la ejecución: en el repositorio no se guarda ningún f
 | Fichero | Qué comprueba |
 |---|---|
 | `PerfilesTest.php` | La matriz completa de permisos (4 perfiles × 7 acciones), el techo que llega de Keycloak y que el perfil nunca lo supera. |
+| `AmbitosTest.php` | Ámbitos de acceso: el Responsable solo modifica y el Usuario solo consulta documentos de sus ámbitos, el Responsable de Calidad trabaja con todos, sin ámbitos no se ve nada, el listado solo pide documentos de sus ámbitos y las acciones lo comprueban en el servidor. |
 | `UsuarioTest.php` | Perfil efectivo, acceso retirado, perfil manipulado en la base de datos, admin técnico sin documentos y quién puede editar a quién. |
 | `FicheroTest.php` | PDF con JavaScript, `/Launch`, adjuntos o acciones automáticas; DOCX y XLSX con macros, objetos incrustados, ActiveX o ejecutables; XLSX con vínculos, conexiones o consultas externas; `.xlsm` disfrazado; ODT/ODS con macros, scripts, objetos o eventos, o de otro tipo; ficheros disfrazados (texto, `.exe` o PHP con extensión `.pdf`); extensiones prohibidas; bomba zip; tamaño. |
 | `AlmacenTest.php` | Que el almacén solo acepta los nombres aleatorios del plugin (sin recorrido de directorios ni extensiones peligrosas). |

@@ -10,7 +10,9 @@ defined( 'ABSPATH' ) || exit;
  *   cliente qualityhub, mapeado desde los grupos qh-* de LDAP) en el claim "roles".
  * - El "perfil" es el efectivo dentro de QualityHub. El Responsable de Calidad puede ajustarlo,
  *   pero nunca por encima del techo. Sin techo no hay acceso (denegación por defecto).
- * - Los permisos dependen solo del perfil: el ámbito es una categoría, no una restricción.
+ * - Ámbitos de acceso: el Responsable de Calidad asigna a cada usuario las áreas (ámbitos) cuyos
+ *   documentos puede consultar y, si es Responsable, subir y revisar. El Responsable de Calidad
+ *   trabaja con todos los ámbitos. Sin ámbitos asignados no se ve ningún documento.
  * - El Administrador técnico administra la plataforma pero no tiene acceso a documentos.
  */
 class Perfiles {
@@ -24,9 +26,9 @@ class Perfiles {
 
 	/** Resumen para la pantalla "Mi acceso". */
 	const DESCRIPCION = array(
-		'usuario'             => 'Consultar y descargar documentos',
-		'responsable'         => 'Consultar, descargar, subir documentos y nuevas revisiones',
-		'responsable_calidad' => 'Todo lo anterior, eliminar documentos, gestionar usuarios y ver el registro',
+		'usuario'             => 'Consultar y descargar los documentos de tus ámbitos',
+		'responsable'         => 'Consultar y descargar los documentos de tus ámbitos, subirlos y añadir nuevas revisiones',
+		'responsable_calidad' => 'Todos los documentos: consultar, subir, revisar y eliminar; gestionar usuarios y ver el registro',
 	);
 
 	/** ¿Ese perfil puede hacer esa acción? */
@@ -69,6 +71,37 @@ class Perfiles {
 		return array_keys( array_filter( QHD_NIVEL, function ( $nivel ) use ( $techo ) {
 			return $nivel <= QHD_NIVEL[ $techo ];
 		} ) );
+	}
+
+	/** Perfiles que trabajan con todos los ámbitos sin necesidad de asignarlos. */
+	const TODOS_LOS_AMBITOS = array( 'responsable_calidad' );
+
+	/**
+	 * Lista limpia de ámbitos: solo claves de QHD_AMBITOS, sin repetir y en el orden de la
+	 * configuración. Acepta una lista o el texto guardado en la base de datos ("a,b").
+	 */
+	public static function normalizar_ambitos( $valor ): array {
+		$lista = is_array( $valor ) ? $valor : explode( ',', (string) $valor );
+		$lista = array_map( 'strval', $lista );
+		return array_values( array_filter( array_keys( QHD_AMBITOS ), function ( $clave ) use ( $lista ) {
+			return in_array( $clave, $lista, true );
+		} ) );
+	}
+
+	/** Ámbitos con los que trabaja un perfil, según los que tenga asignados. */
+	public static function ambitos_de( string $perfil, array $asignados ): array {
+		if ( in_array( $perfil, self::TODOS_LOS_AMBITOS, true ) ) {
+			return array_keys( QHD_AMBITOS );
+		}
+		return self::es_documental( $perfil ) ? self::normalizar_ambitos( $asignados ) : array();
+	}
+
+	/** Nombres de una lista de ámbitos, para mostrar. */
+	public static function nombres_ambitos( array $ambitos, string $si_no_hay = 'Ninguno' ): string {
+		$nombres = array_map( function ( $clave ) {
+			return QHD_AMBITOS[ $clave ] ?? $clave;
+		}, $ambitos );
+		return $nombres ? implode( ', ', $nombres ) : $si_no_hay;
 	}
 
 	/** Nombre para mostrar de un perfil. */

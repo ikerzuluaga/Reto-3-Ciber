@@ -31,6 +31,9 @@ class Acciones {
 		if ( ! Documento::datos_validos( $titulo, $tipo, $responsable, $ambito ) ) {
 			Pagina::volver( 'subir', 'datos' );
 		}
+		if ( ! $this->usuario->puede_en( 'subir', $ambito ) ) {
+			Acceso::denegar( 'fuera_de_ambito' );
+		}
 
 		$fichero = Fichero::desde_subida( $_FILES['fichero'] ?? null ); // phpcs:ignore -- se valida en Fichero.
 		if ( ! $fichero->valido() ) {
@@ -51,7 +54,7 @@ class Acciones {
 		$id = $this->post_numero( 'id' );
 		check_admin_referer( 'qhd_revisar_' . $id );
 		$documento = $this->documento_o_volver( $id );
-		$this->exigir( 'revisar', $id );
+		$this->exigir_en( 'revisar', $documento );
 
 		$fichero = Fichero::desde_subida( $_FILES['fichero'] ?? null ); // phpcs:ignore -- se valida en Fichero.
 		if ( ! $fichero->valido() ) {
@@ -71,7 +74,7 @@ class Acciones {
 		$id = $this->post_numero( 'id' );
 		check_admin_referer( 'qhd_eliminar_' . $id );
 		$documento = $this->documento_o_volver( $id );
-		$this->exigir( 'eliminar', $id );
+		$this->exigir_en( 'eliminar', $documento );
 		if ( empty( $_POST['confirmar'] ) ) {
 			Pagina::volver( 'documento', 'confirmar', array( 'id' => $id ) );
 		}
@@ -89,7 +92,7 @@ class Acciones {
 		if ( ! $documento ) {
 			Acceso::denegar( 'descargar_inexistente' );
 		}
-		$this->exigir( 'descargar', $documento->id );
+		$this->exigir_en( 'descargar', $documento );
 		$ruta = $revision->ruta();
 		if ( ! $ruta || ! is_readable( $ruta ) ) {
 			Pagina::volver( 'documento', 'almacen', array( 'id' => $documento->id ) );
@@ -110,8 +113,8 @@ class Acciones {
 	}
 
 	/**
-	 * Cambiar perfil y acceso de un usuario. Nunca por encima de su techo, nunca los propios
-	 * y nunca los de un Administrador técnico. Se apunta el antes y el después.
+	 * Cambiar perfil, ámbitos y acceso de un usuario. Nunca por encima de su techo, nunca los
+	 * propios y nunca los de un Administrador técnico. Se apunta el antes y el después.
 	 */
 	public function permisos(): void {
 		$uid = $this->post_numero( 'user_id' );
@@ -128,7 +131,8 @@ class Acciones {
 		}
 
 		$antes = $editado->resumen_permisos();
-		$editado->guardar_permisos( $perfil, ! empty( $_POST['activo'] ) );
+		$ambitos = isset( $_POST['ambitos'] ) && is_array( $_POST['ambitos'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['ambitos'] ) ) : array();
+		$editado->guardar_permisos( $perfil, ! empty( $_POST['activo'] ), $ambitos );
 		Registro::apuntar( 'permisos', null, ( $editado->login ? $editado->login : $uid ) . ': ' . $antes . ' -> ' . $editado->resumen_permisos() );
 		Pagina::volver( 'usuarios', 'permisos' );
 	}
@@ -158,6 +162,14 @@ class Acciones {
 	private function exigir( string $accion, ?int $documento_id = null ): void {
 		if ( ! $this->usuario->puede( $accion ) ) {
 			Acceso::denegar( $accion, $documento_id );
+		}
+	}
+
+	/** Igual que exigir(), pero además el documento tiene que ser de un ámbito del usuario. */
+	private function exigir_en( string $accion, Documento $documento ): void {
+		$this->exigir( $accion, $documento->id );
+		if ( ! $this->usuario->puede_en( $accion, $documento->ambito ) ) {
+			Acceso::denegar( 'fuera_de_ambito', $documento->id );
 		}
 	}
 

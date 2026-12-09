@@ -62,8 +62,8 @@ class BaseDatos {
 			KEY documento_id (documento_id)
 		) $charset;" );
 
-		// Perfil efectivo, techo autorizado por Keycloak y última conexión de cada usuario.
-		// (La columna ambitos ya no se usa: el ámbito es solo la categoría de cada documento.)
+		// Perfil efectivo, techo autorizado por Keycloak, ámbitos de acceso asignados en la
+		// aplicación (claves separadas por comas) y última conexión de cada usuario.
 		dbDelta( 'CREATE TABLE ' . self::tabla( 'usuarios' ) . " (
 			user_id bigint(20) unsigned NOT NULL,
 			techo varchar(30) NOT NULL DEFAULT '',

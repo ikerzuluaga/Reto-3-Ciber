@@ -53,7 +53,8 @@ class Pantallas {
 		);
 		Pagina::mostrar( 'documentos', 'Documentos', 'documentos', array(
 			'filtros'    => $filtros,
-			'documentos' => Documento::listar( $filtros ),
+			'documentos' => Documento::listar( $filtros, $this->usuario->ambitos_efectivos() ),
+			'ambitos'    => $this->usuario->ambitos_efectivos(),
 			'usuario'    => $this->usuario,
 		) );
 	}
@@ -65,6 +66,9 @@ class Pantallas {
 			Pagina::error( 404, 'Documento no encontrado', 'El documento no existe o ha sido eliminado.' );
 		}
 		$this->exigir( 'ver', $documento->id );
+		if ( ! $this->usuario->puede_en( 'ver', $documento->ambito ) ) {
+			Acceso::denegar( 'fuera_de_ambito', $documento->id );
+		}
 		Pagina::mostrar( 'documento', $documento->titulo, 'documentos', array(
 			'documento'  => $documento,
 			'revisiones' => $documento->revisiones(),
@@ -77,7 +81,10 @@ class Pantallas {
 	/** Formulario de subida. */
 	public function subir(): void {
 		$this->exigir( 'subir' );
-		Pagina::mostrar( 'subir', 'Subir documento', 'subir', array( 'usuario' => $this->usuario ) );
+		Pagina::mostrar( 'subir', 'Subir documento', 'subir', array(
+			'usuario' => $this->usuario,
+			'ambitos' => $this->usuario->ambitos_efectivos(),
+		) );
 	}
 
 	/** Usuarios y sus permisos (Responsable de Calidad). */

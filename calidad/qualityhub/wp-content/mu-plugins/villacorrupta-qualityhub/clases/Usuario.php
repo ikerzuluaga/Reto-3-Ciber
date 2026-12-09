@@ -15,6 +15,7 @@ class Usuario {
 	public string $techo  = '';   // Perfil máximo autorizado por Keycloak.
 	public string $perfil = '';   // Perfil guardado (se recorta al techo en perfil_efectivo()).
 	public bool $activo   = true;
+	public array $ambitos = array(); // Ámbitos asignados por el Responsable de Calidad.
 	public ?string $ultima_conexion = null;
 	public bool $tiene_ficha = false;
 
@@ -63,6 +64,7 @@ class Usuario {
 		$u->techo           = (string) $fila['techo'];
 		$u->perfil          = (string) $fila['perfil'];
 		$u->activo          = (bool) $fila['activo'];
+		$u->ambitos         = Perfiles::normalizar_ambitos( $fila['ambitos'] ?? '' );
 		$u->ultima_conexion = $fila['ultima_conexion'];
 		$u->tiene_ficha     = true;
 		return $u;
@@ -83,6 +85,25 @@ class Usuario {
 		return Perfiles::permite( $this->perfil_efectivo(), $accion );
 	}
 
+	/** Ámbitos cuyos documentos puede ver (el Responsable de Calidad, todos). */
+	public function ambitos_efectivos(): array {
+		return Perfiles::ambitos_de( $this->perfil_efectivo(), $this->ambitos );
+	}
+
+	/** ¿Puede hacer esta acción sobre un documento de ese ámbito? */
+	public function puede_en( string $accion, string $ambito ): bool {
+		return $this->puede( $accion ) && in_array( $ambito, $this->ambitos_efectivos(), true );
+	}
+
+	/** Texto de sus ámbitos para la lista de usuarios: «Todos», sus nombres o «—» si no trabaja con documentos. */
+	public function texto_ambitos(): string {
+		$perfil = Perfiles::limitar( $this->perfil, $this->techo );
+		if ( in_array( $perfil, Perfiles::TODOS_LOS_AMBITOS, true ) ) {
+			return 'Todos';
+		}
+		return Perfiles::es_documental( $perfil ) ? Perfiles::nombres_ambitos( Perfiles::normalizar_ambitos( $this->ambitos ) ) : '—';
+	}
+
 	/** ¿Tiene algún acceso a QualityHub? (perfil documental o Administrador técnico) */
 	public function tiene_acceso(): bool {
 		return '' !== $this->perfil_efectivo();
@@ -100,16 +121,19 @@ class Usuario {
 
 	/* ---------- Cambios ---------- */
 
-	/** Guarda perfil y acceso. Si se retira el acceso, se cierran sus sesiones al momento. */
-	public function guardar_permisos( string $perfil, bool $activo ): void {
+	/** Guarda perfil, ámbitos y acceso. Si se retira el acceso, se cierran sus sesiones al momento. */
+	public function guardar_permisos( string $perfil, bool $activo, array $ambitos ): void {
 		global $wpdb;
+		$ambitos = Perfiles::normalizar_ambitos( $ambitos );
 		$wpdb->update( BaseDatos::tabla( 'usuarios' ), array(
 			'perfil'     => $perfil,
+			'ambitos'    => implode( ',', $ambitos ),
 			'activo'     => $activo ? 1 : 0,
 			'modificado' => BaseDatos::ahora(),
 		), array( 'user_id' => $this->id ) );
-		$this->perfil = $perfil;
-		$this->activo = $activo;
+		$this->perfil  = $perfil;
+		$this->ambitos = $ambitos;
+		$this->activo  = $activo;
 
 		// Rol de WordPress coherente con el acceso: sin acceso, sin rol; con acceso, suscriptor.
 		$wp_user = get_userdata( $this->id );
@@ -123,7 +147,7 @@ class Usuario {
 
 	/** Texto corto de los permisos, para el registro. */
 	public function resumen_permisos(): string {
-		return sprintf( '%s; %s', $this->perfil, $this->activo ? 'activo' : 'revocado' );
+		return sprintf( '%s; ámbitos: %s; %s', $this->perfil, $this->ambitos ? implode( ',', $this->ambitos ) : 'ninguno', $this->activo ? 'activo' : 'revocado' );
 	}
 
 	public function marcar_conexion(): void {
@@ -149,6 +173,7 @@ class Usuario {
 				'user_id'         => $user->ID,
 				'techo'           => $techo,
 				'perfil'          => $techo, // Primer acceso: el perfil autorizado por la organización.
+				'ambitos'         => '',     // Sin ámbitos hasta que el Responsable de Calidad los asigne.
 				'activo'          => 1,
 				'ultima_conexion' => '' !== $techo ? $ahora : null,
 				'modificado'      => $ahora,

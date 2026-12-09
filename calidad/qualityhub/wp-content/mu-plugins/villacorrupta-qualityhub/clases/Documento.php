@@ -39,12 +39,20 @@ class Documento {
 
 	/**
 	 * Listado con filtros opcionales: ambito, tipo y buscar (en título o responsable).
-	 * Todos los perfiles documentales ven todos los documentos.
+	 * $ambitos limita el listado a los ámbitos del usuario (lista vacía: ningún documento).
 	 */
-	public static function listar( array $filtros = array() ): array {
+	public static function listar( array $filtros = array(), ?array $ambitos = null ): array {
 		global $wpdb;
 		$where = array( '1=1' );
 		$args  = array();
+		if ( null !== $ambitos ) {
+			$ambitos = Perfiles::normalizar_ambitos( $ambitos );
+			if ( ! $ambitos ) {
+				return array();
+			}
+			$where[] = 'd.ambito IN (' . implode( ',', array_fill( 0, count( $ambitos ), '%s' ) ) . ')';
+			$args    = array_merge( $args, $ambitos );
+		}
 		if ( ! empty( $filtros['ambito'] ) && isset( QHD_AMBITOS[ $filtros['ambito'] ] ) ) {
 			$where[] = 'd.ambito = %s';
 			$args[]  = $filtros['ambito'];

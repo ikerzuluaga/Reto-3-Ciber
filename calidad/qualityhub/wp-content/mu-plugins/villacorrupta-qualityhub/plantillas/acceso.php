@@ -13,6 +13,9 @@ $perfil = $usuario->perfil_efectivo();
 	<dl class="datos">
 		<dt>Perfil</dt><dd class="perfil-dato"><?php echo esc_html( Perfiles::nombre( $perfil ) ); ?></dd>
 		<dt>Perfil máximo</dt><dd><?php echo esc_html( Perfiles::nombre( $usuario->techo, 'Ninguno' ) ); ?> <span class="tenue">(lo asigna la organización en Keycloak)</span></dd>
+		<?php if ( $usuario->es_documental() ) : ?>
+			<dt>Ámbitos</dt><dd><?php echo esc_html( Perfiles::nombres_ambitos( $usuario->ambitos_efectivos() ) ); ?> <span class="tenue">(los asigna el Responsable de Calidad)</span></dd>
+		<?php endif; ?>
 		<dt>Puedes</dt><dd><?php echo esc_html( Perfiles::DESCRIPCION[ $perfil ] ?? 'Ninguna acción sobre documentos' ); ?></dd>
 		<dt>Última conexión</dt><dd><?php echo esc_html( Pagina::fecha( $usuario->ultima_conexion ) ); ?></dd>
 	</dl>
