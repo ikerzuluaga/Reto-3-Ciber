@@ -214,9 +214,23 @@ def test_mkd_sin_conexion_en_una_lista_ofrece_reintentar(cliente, mkd):
 def test_sesion_caducada_por_inactividad(cliente):
     iniciar_sesion(cliente)
     with cliente.session_transaction() as s:
-        s["visto"] = time.time() - 16 * 60
+        s["visto"] = time.time() - 6 * 60
     r = cliente.get("/cards")
     assert r.status_code == 401 and "Volver a iniciar sesión" in r.text
+    assert "5 minutos" in r.text and "motivo=caducada" in r.text
+
+
+def test_tras_caducar_se_vuelve_a_pedir_la_contrasena(cliente, monkeypatch):
+    usar_keycloak(monkeypatch, {})
+    assert "prompt=login" in cliente.get("/login?motivo=caducada").headers["Location"]
+    assert "prompt=login" not in cliente.get("/login").headers["Location"]
+
+
+def test_sesion_activa_antes_de_5_minutos(cliente):
+    iniciar_sesion(cliente)
+    with cliente.session_transaction() as s:
+        s["visto"] = time.time() - 4 * 60
+    assert cliente.get("/cards").status_code == 200
 
 
 def test_cerrar_sesion_cierra_tambien_keycloak(cliente, monkeypatch):
