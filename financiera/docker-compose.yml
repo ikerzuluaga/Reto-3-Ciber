@@ -17,3 +17,5 @@ services:
       - no-new-privileges:true
     mem_limit: 256m
     restart: unless-stopped
+    logging:
+      driver: journald
